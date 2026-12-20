@@ -1,0 +1,2 @@
+#!/bin/sh
+exec "$HOME"/.config/desktop-profiles/dark/commands stanczyk dev stockflow dashboard network focus study music hackerman morning sable rice restore

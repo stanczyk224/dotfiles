@@ -1,0 +1,2 @@
+#!/bin/sh
+exec i3lock --nofork -u -c 000000

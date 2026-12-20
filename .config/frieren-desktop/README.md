@@ -66,7 +66,7 @@ Edit `settings.json` here, then run `frieren` again while active. Keep JSON bool
 - `app/system.py` subscribes to workspace, window and shutdown events via a Unix socket. A separate connection reads the tree on relevant changes. One-second psutil sampling supplies CPU, RAM and filesystem usage. Controls run bounded background queries when opened or used. A disconnected i3 listener retries every three seconds. Installed applications come from GIO. If no Qt theme has been selected, applications launched from the grimoire can use the detected Qt 6 GTK platform theme plugin. No global Qt override.
 - `assets/atelier.py` and `assets/pages.py` are the editable Cairo artwork. The scabbard, blade and handle are separate cached layers. Animated highlights and moving particles render over them. `scripts/render` regenerates transparent SVG layers, previews and the 1920 × 1080 lock ward. `scripts/animate` uses ffmpeg to export the sword GIF. The previews use example readings.
 - `style/` contains restrained Kitty, GTK, panel, Rofi and optional Picom styles. `scripts/manage.py` stages and validates profile changes. The panel uses a PID file and advisory lock to prevent duplicates.
-- `~/.config/i3/config` adds Super+U for the widgets and changes Super+Shift+D from the Stanczyk command to a Grimoire toggle. The panel subscribes to the dedicated frieren-grimoire i3 IPC tick. The original command is still in the book. i3 keeps the feh command for `~/Pictures/Wallpapers/frierenwallpaper.jpg`. The existing HDMI-1 120 Hz script, user projects, Neovim, Zsh, Starship and workspace scripts are untouched. Kitty keeps `wall.jpg`, cscaled, the original tint and opacity. An existing malformed Kitty startup_session path was left alone. Panel-owned Kitty commands use `--session=none`.
+- `~/.config/i3/config` adds Super+U for the widgets and changes Super+Shift+D from the Stanczyk command to a Grimoire toggle. The panel subscribes to the dedicated frieren-grimoire i3 IPC tick. The original command is still in the book. Wallpaper restoration uses feh with fallback to `~/Pictures/Wallpapers/frierenwallpaper.jpg`. The existing HDMI-1 120 Hz script, user projects, Neovim, Zsh, Starship and workspace scripts are untouched. Kitty keeps `wall.jpg`, cscaled, the original tint and opacity. An existing malformed Kitty startup_session path was left alone. Panel-owned Kitty commands use `--session=none`.
 
 ## Dependencies and recovery
 
@@ -99,3 +99,42 @@ The benchmark uses the local Intel i5-9400 and Cairo image surfaces. It measures
 These measurements exclude X11 presentation, the compositor, services and live input latency. The sandbox rejected connections to the X server and i3 IPC. There was no Xvfb or Xephyr. The profile was already active when the integration update was prepared. The earlier screenshot showed three native icons to the right of the gold frame. This build still needs a live reload in the user session.
 
 **Live verification** — Preview the sword, enter and leave its blade, test book search and Escape, and check the calendar. After activation run `frieren --verify`. Check that the dock reserves one strip, Blueman remains available, the audio controls reflect changes, and Super+F fullscreen hides the dock. Confirm the active refresh line is still 120 Hz. Check lock and unlock from a local session and verify Dunst with `notify-send 'Arcane desktop' 'Notification test'`. Use `frieren --restore` to return to the saved desktop.
+## Frieren live wallpaper on i3/X11
+
+Ctrl+Alt+V cycles videos. Ctrl+Alt+B returns to static. Ctrl+Alt+W opens Skwd-wall v2. Select a static image there to apply it with feh and disable live mode. The Grimoire includes playback controls. The Media crystal offers toggle and next below the player controls.
+
+Use `frieren-video list` to see MP4, WebM, MKV and GIF files under `~/Pictures/Wallpapers/Videos`. Use `next` or `previous` to cycle, `start` to reload the selection, `stop` for static, and `toggle` to switch modes. `pause` saves a manual hold across logins and wallpaper changes. `resume` clears it. `status` shows the selection, hold and renderer state. Add `--notify` to status for a notification.
+
+i3 runs `frieren-video restore` once at login. feh paints the saved background first, falling back to the previous feh fill command or `~/Pictures/Wallpapers/frierenwallpaper.jpg`. Keep that file readable. State lives in `~/.local/state/frieren-video/settings.json`. The old numeric index imports the selection only. Live mode defaults off without a saved enable flag. A missing video disables live mode.
+
+While live, next and previous wake the service to replace the file via mpv IPC. The window and decoder process stay alive and feh is skipped. A new stream still needs time to initialize. The first switch from an older service performs one full restart. Playback uses display-resample without interpolation for 60 fps video on the 120 Hz display. The player leaves the X11 cursor alone. i3 suppresses startup feedback for the noninteractive theme helper.
+
+The CLI imports the X11 environment into the systemd user manager. i3 owns startup, so leave the unit disabled at boot. The service owns xwinwrap and mpv together. It passes %WID through a shell argument, uses OpenGL/EGL and automatic hardware decoding, and controls pause through `$XDG_RUNTIME_DIR/frieren-video/mpv.sock` inside a private directory. i3 window and workspace events trigger tree checks. Tiled, floating and fullscreen apps on the focused workspace pause playback. Empty workspaces resume at the same position. Super+L and xss-lock use blur-lock, which holds a file lock while i3lock runs. Launching i3lock directly bypasses this hook.
+
+For a static-only desktop check `frieren-video status`, then `journalctl --user -u frieren-video.service -b`. A terminal itself triggers automatic pause. Switch to an empty workspace to see motion. Check mpv's hardware decoding line in the journal and inspect `vainfo` if decoding falls back to software. To inspect dropped frames use `echo '{"command":["get_property","frame-drop-count"]}' | socat - UNIX-CONNECT:"$XDG_RUNTIME_DIR/frieren-video/mpv.sock"`. Compare `systemd-cgtop --user` or process CPU readings while playing and paused. Run `frieren-video start` after correcting renderer problems. Stop targets only wallpaper services.
+
+
+## Arcane Soundscape
+
+Open **Audio crystal → Sound settings** or search for **Arcane Sound Settings** in the Grimoire. **Ctrl+Alt+S** toggles all desktop effects. Escape closes the settings window. The default is enabled at 35%. Volume affects these effects alone. Each Preview button cycles through its category, including disabled categories for auditioning. Master mute and zero volume silence previews.
+
+The panel saves choices to `~/.config/frieren-desktop/sound-settings.json`. Each category has its own switch.
+
+| Category | Cue |
+| --- | --- |
+| Hover / Selection | Tiny tick on icon entry and a crystal click on selection |
+| Workspaces | Five pitches follow focused workspace changes |
+| Grimoire | Leather impact, rustling paper and a fading harmonic on opening and closing |
+| Sword | Draw and sheath follow changes in animation direction. Reduced motion skips these cues |
+| Crystals | Six pitches for the six panel crystals on click |
+| Menus | Short rising and falling air sounds on card and widget settings transitions |
+| Wallpaper | start.wav after playback loads or a static image is applied |
+| Notifications / Errors | Normal Dunst bells and a low tone for critical alerts, failed launches or journal writes |
+| Success | Checking off journal tasks, changing widget locks and enabling effects |
+| Login & logout | A short ascending motif once per session and a descending phrase on Power menu logout |
+
+The GTK panel hosts one audio worker. It preloads 26 mono 48 kHz WAVs into anonymous memory files and sends them through libcanberra's Pulse driver to pipewire-pulse. It follows the default output without changing system volume or Bluetooth profiles. Three cancellable voices, a bounded queue, stale-event rejection and category cooldowns limit overlap. The panel uses existing i3 events. No hover starts a process. The notification hook sends only fixed event names and ignores Frieren's own popups and volume alerts. The normal logout menu allows 700 ms before exit. Direct i3 exit can truncate audio.
+
+The original cues are synthesized from scratch with damped oscillators, modal partials and filtered noise. The local Wallpaper and Stockflow cues use converted copies of Music/start.mp3 and Music/water.wav. Ctrl+Alt+O launches Stockflow with the water cue. The original wind.wav remains available. Regenerate with `~/.config/frieren-desktop/scripts/forge-sounds`. Run `python ~/.config/frieren-desktop/tests/sounds_check.py` for offline checks. The null driver benchmark measures software dispatch only.
+
+After installing, run `frieren --refresh` from the active X11 session or log in again. Restart an already-running wallpaper worker with `frieren-video start` only if live mode is enabled. If silent, check master mute, category switches, `pactl info`, `systemctl --user status pipewire-pulse`, and the libcanberra Pulse driver. Test the menu with `i3-msg -t send_tick frieren-sound-settings`. For missing bells check Dunst's pause state and reload its rules with `dunstctl reload`.

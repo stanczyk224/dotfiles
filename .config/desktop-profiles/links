@@ -1,0 +1,16 @@
+dunst/dunstrc dunstrc
+i3/scripts/blur-lock lock
+gtk-3.0/gtk.css gtk.css
+gtk-3.0/settings.ini gtk3.ini
+gtk-4.0/settings.ini gtk4.ini
+gtk-4.0/gtk.css gtk4-gtk.css
+gtk-4.0/gtk-dark.css gtk4-gtk-dark.css
+rofi/config.rasi rofi-config.rasi
+rofi/rofidmenu.rasi rofi-rofidmenu.rasi
+rofi/powermenu.rasi rofi-powermenu.rasi
+rofi/rofikeyhint.rasi rofi-rofikeyhint.rasi
+rofi/power-profiles.rasi rofi-power-profiles.rasi
+dev-workspace/rofi/center.rasi dev-workspace-rofi-center.rasi
+dev-workspace/rofi/menu.rasi dev-workspace-rofi-menu.rasi
+fastfetch/config.jsonc config.jsonc
+xsettingsd/xsettingsd.conf xsettingsd.conf

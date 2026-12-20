@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Original mono foley and modal synthesis. No sampled recordings."""
+import math as m
+import random
+import wave
+from array import array
+from pathlib import Path
+from sys import byteorder
+
+rate = 48000
+out = Path(__file__).resolve().parents[1]/'assets/sounds'
+out.mkdir(parents=True, exist_ok=True)
+
+
+def forge(name, duration, level, notes=(), air=()):
+    rng = random.Random(name)
+    buf = [0.] * round(rate*duration)
+    # Damped inharmonic partials, with a short attack to avoid edge clicks.
+    for start, hz, decay, gain, ratios in notes:
+        for k, ratio in enumerate(ratios):
+            phase = 0.
+            amp = gain/(1+k)**1.65
+            fall = m.exp(-(1+.24*k)/(rate*decay))
+            for i in range(round(start*rate), len(buf)):
+                t = i/rate-start
+                phase += m.tau*hz*ratio/rate
+                buf[i] += m.sin(phase)*amp*min(1,max(0,t*750))
+                amp *= fall
+    # Moving band-pass noise: low gusts, leather creaks and dry paper fibres.
+    for start, length, low, high, gain, flutter in air:
+        a = b = 0.
+        for i in range(round(start*rate), min(len(buf),round((start+length)*rate))):
+            x = max(0,(i/rate-start)/length)
+            f = low+(high-low)*x
+            a += min(.96,5*f/rate)*(rng.uniform(-1,1)-a)
+            b += min(.96,f/rate)*(a-b)
+            env = m.sin(m.pi*x)**1.6
+            buf[i] += (a-b)*gain*env*(1+.43*m.sin(flutter*x*x))
+    peak = max(map(abs,buf))
+    pcm = array('h',(round(v/peak*level*32767*min(1,i/65,(len(buf)-i)/700))
+                     for i,v in enumerate(buf)))
+    if byteorder != 'little':
+        pcm.byteswap()
+    with wave.open(str(out/(name+'.wav')),'wb') as w:
+        w.setparams((1,2,rate,0,'NONE',''))
+        w.writeframes(pcm.tobytes())
+
+
+glass = (1,2.004,2.69,4.08)
+brass = (1,1.47,2.13,3.67,5.08)
+wood = (1,1.94,3.15)
+def motif(name, tones, length, gain, step, decay):
+    forge(name,length,gain,[(i*step,hz,decay,1,glass) for i,hz in enumerate(tones)])
+
+motif('hover',[1480],.048,.047,0,.011)
+motif('click',[830,1661],.095,.15,.008,.02)
+for i,f in enumerate([587,659,740,880,988,1175]):
+    motif('crystal'+str(i),[f,f*1.5],.33,.19,.026,.082)
+for i,f in enumerate([440,494,587,659,740]):
+    motif('space'+str(i),[f,2*f],.22,.16,.017,.058)
+motif('bell',[880,1318,1760],.66,.23,.074,.17)
+motif('success',[659,880],.34,.19,.067,.09)
+forge('error',.33,.23,[(0,147,.095,1,wood),(.05,110,.115,.75,wood)])
+for closing in (False,True):
+    name = 'close' if closing else 'open'
+    forge('book-'+name,.43,.32,
+          [(.159 if closing else 0,92 if closing else 128,.044,1,wood),
+           (.076,587 if closing else 880,.105,.17,glass)],
+          [(0,.19,240,760,1.9,71)]+
+          [(.025+j*.024,.068,5500,950,.39,109+j) for j in range(5)])
+    forge('menu-'+name,.16,.095,air=[(0,.16,1700 if closing else 320,320 if closing else 1700,1,6)])
+    forge('sheath' if closing else 'draw',.47,.29,
+          [(.25 if closing else .008,212,.038,.75,brass),
+           (.018 if closing else .135,1175,.069 if closing else .125,.38,brass),
+           (.04,2342,.088,.16,brass)],
+          [(0,.29,6700 if closing else 820,820 if closing else 6700,.84,154),
+           (.225 if closing else 0,.061,3350,370,1.6,48)])
+    forge('logout' if closing else 'login',.68 if closing else 1.34,.29,
+          [(j*(.076 if closing else .149),f,.206 if closing else .38,1,glass)
+           for j,f in enumerate([660,494,330,220] if closing else [220,330,494,587,880])],
+          [(0,.58,260,1060,.8,8)])
+forge('wind',.86,.16,[(.15,659,.28,.046,glass),(.26,988,.18,.033,glass)],
+      [(0,.82,165,980,1,11),(.12,.74,1720,220,.37,6)])

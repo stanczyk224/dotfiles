@@ -24,3 +24,23 @@ window#grimoire.csd > decoration, window#grimoire.solid-csd > decoration {
     padding: 0;
     border: 0;
 }
+
+#arcane-sounds, #arcane-sounds grid {
+    background-color: #0b172d;
+    color: #c7e8fa;
+    font: 14px "DejaVu Serif";
+}
+#arcane-sounds { border: 1px solid #d9bc82; }
+#arcane-sounds #sound-title { color: #d9bc82; font-size: 20px; padding: 6px; }
+#arcane-sounds button {
+    background-image: none;
+    background-color: #152947;
+    border: 1px solid #706099;
+    color: #c7e8fa;
+    padding: 3px 12px;
+}
+#arcane-sounds button:hover { color: #e5cc91; border-color: #55cbef; }
+#arcane-sounds switch:checked, #arcane-sounds highlight {
+    background-image: none;
+    background-color: #206b8b;
+}

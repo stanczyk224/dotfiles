@@ -1,3 +1,19 @@
 #!/bin/sh
 umask 077
+switch="$HOME/.config/desktop-profiles/switch"
+if [ ! -f "$HOME/.local/state/frieren-desktop/active" ] && [ "$#" -eq 0 ]; then
+    set -- --activate
+fi
+if [ "$#" -eq 0 ]; then
+    exec "$switch" frieren
+fi
+case "$1" in
+    --activate|--refresh|--restore)
+        if [ "$HOME/.config/desktop-profiles/current" -ef "$HOME/.config/desktop-profiles/dark" ]; then
+            "$switch" frieren || exit 1
+        fi
+        exec /usr/bin/python "$HOME/.config/desktop-profiles/legacy.py" "$@" ;;
+    --dock)
+        [ "$HOME/.config/desktop-profiles/current" -ef "$HOME/.config/desktop-profiles/dark" ] && exit 0 ;;
+esac
 exec /usr/bin/python "$HOME/.config/frieren-desktop/scripts/manage.py" "$@"

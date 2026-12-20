@@ -1,0 +1,14 @@
+* {
+  transition: none;
+  animation: none;
+  background-image: none;
+  box-shadow: none;
+  text-shadow: none;
+  border-radius: 0;
+  border-color: #333333;
+  color: #cccccc;
+  background-color: #000000;
+}
+*:disabled { color: #666666; }
+*:selected, selection, button:hover, menuitem:hover, check:checked,
+switch:checked, progress, slider, highlight { background-color: #333333; color: #eeeeee; }

@@ -1,7 +1,21 @@
 #!/bin/sh
 # Foreground mode lets xss-lock track the entire lock lifetime.
+state="$HOME/.local/state/frieren-video"
+wake() {
+    systemctl --user kill --kill-whom=main --signal=USR1 frieren-video.service >/dev/null 2>&1 || :
+}
+unlock() {
+    flock -u 9
+    wake
+}
+if mkdir -p "$state" && { exec 9>>"$state/screen"; }; then
+    if flock -s -w 1 9; then
+        trap unlock EXIT
+        wake
+    fi
+fi
 img="$HOME/.config/frieren-desktop/assets/ward.png"
 if [ -r "$img" ]; then
     i3lock --nofork -i "$img" && exit 0
 fi
-exec i3lock --nofork -c 0b172d
+i3lock --nofork -c 0b172d

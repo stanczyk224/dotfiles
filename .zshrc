@@ -20,7 +20,7 @@ eval "$(starship init zsh)"
 # Syntax highlighting
 
 source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
-fastfetch
+[[ ~/.config/desktop-profiles/current -ef ~/.config/desktop-profiles/dark ]] || fastfetch
 
 # >>> Codex installer >>>
 export PATH="/home/stanczyk/.local/bin:$PATH"

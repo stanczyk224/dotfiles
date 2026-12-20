@@ -1,0 +1,9 @@
+#!/bin/sh
+case "$DUNST_APP_NAME" in
+    Frieren|some_volume_notifiers) exit 0 ;;
+esac
+case "$DUNST_URGENCY" in
+    CRITICAL|critical|2) cue=error ;;
+    *) cue=bell ;;
+esac
+exec i3-msg -q -t send_tick "frieren-sound-$cue"

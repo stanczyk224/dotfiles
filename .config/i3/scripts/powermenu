@@ -64,6 +64,7 @@ case $chosen in
         exit 0
         ;;
     "$logout")
+        if i3-msg -q -t send_tick frieren-sound-logout; then sleep 0.70; fi
         i3-msg exit
         ;;
     "$reboot")

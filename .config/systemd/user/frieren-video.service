@@ -1,0 +1,18 @@
+[Unit]
+Description=Frieren live wallpaper for i3 on X11
+PartOf=graphical-session.target
+StartLimitBurst=4
+StartLimitIntervalSec=60
+
+[Service]
+Type=notify
+NotifyAccess=all
+ExecStart=%h/.local/bin/frieren-video daemon
+RuntimeDirectory=frieren-video
+RuntimeDirectoryMode=0700
+UMask=0077
+KillMode=control-group
+TimeoutStartSec=20
+TimeoutStopSec=4
+Restart=on-failure
+RestartSec=3

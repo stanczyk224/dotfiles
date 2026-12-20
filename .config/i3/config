@@ -1,9 +1,6 @@
 # i3 config file (v4)
 # Tokyo Night | Отступы между окнами и дополнительные отступы по краям
-gaps inner 10
-gaps outer 0
 # При одном окне отступы сохраняются. Для скрытия замени off на on.
-smart_gaps off
 default_border pixel 2
 default_floating_border pixel 2
 
@@ -18,7 +15,6 @@ set $ws7 "7"
 set $ws8 "8"
 set $ws9 "9"
 set $ws10 "10"
-
 # exec --no-startup-id ~/set_once.sh
 # This file is a modified version based on default i3-config-wizard config
 # source is available here:
@@ -305,7 +301,7 @@ bindsym $mod+XF86AudioLowerVolume exec --no-startup-id amixer -D pulse sset Mast
 bindsym XF86AudioMute exec --no-startup-id ~/.config/i3/scripts/volume_brightness.sh volume_mute
 
 # mic mute toggle
-bindsym XF86AudioMicMute exec amixer sset Capture toggle
+bindsym XF86AudioMicMute exec --no-startup-id amixer sset Capture toggle
 
 # audio control
 bindsym XF86AudioPlay exec --no-startup-id playerctl play-pause
@@ -321,17 +317,18 @@ bindsym $mod+w exec --no-startup-id /usr/bin/firefox
 bindsym $mod+n exec --no-startup-id /usr/bin/thunar
 
 # Screenshot
+# Flameshot screenshots
+bindsym $mod+Shift+s exec --no-startup-id flameshot gui
+bindsym Print exec --no-startup-id flameshot gui
 # complete screen
-bindsym Print exec --no-startup-id scrot ~/%Y-%m-%d-%T-screenshot.png && notify-send "Screenshot saved to ~/$(date +"%Y-%m-%d-%T")-screenshot.png"
 # the currently focused window
 bindsym $mod+Print exec --no-startup-id scrot -u ~/%Y-%m-%d-%T-screenshot.png && notify-send "Screenshot saved to ~/$(date +"%Y-%m-%d-%T")-screenshot.png"
 # select a window or rectangle with the mouse
 bindsym $mod+Shift+Print exec --no-startup-id scrot -s ~/%Y-%m-%d-%T-screenshot.png && notify-send "Screenshot saved to ~/$(date +"%Y-%m-%d-%T")-screenshot.png"
-
+# Skwd-wall wallpaper selector
 # Power Profiles menu switcher (rofi)
 bindsym $mod+Shift+p exec --no-startup-id ~/.config/i3/scripts/power-profiles
 # Launch GopherTube
-bindsym Control+Mod1+o exec --no-startup-id ~/.local/bin/stockflow-spell
 bindsym Control+Mod1+y workspace $ws6; exec --no-startup-id kitty --class gophertube -e gophertube
 assign [class="^gophertube$"] $ws6
 ##########################################
@@ -397,7 +394,7 @@ for_window [class="urxvt"] border pixel 1
 #############################################
 
 # make sure it loads gtk configs
-exec_always $HOME/.config/i3/scripts/import-gsettings
+exec_always --no-startup-id $HOME/.config/i3/scripts/import-gsettings
 
 ## compositor
 
@@ -451,7 +448,6 @@ exec --no-startup-id ~/.screenlayout/monitor.sh
 
 # set wallpaper
 # exec --no-startup-id sleep 2 && nitrogen --restore
-exec --no-startup-id feh --bg-fill /home/stanczyk/Pictures/Wallpapers/frierenwallpaper.jpg
 # set powersavings for display:
 exec --no-startup-id xset s 480 dpms 600 600 600
 
@@ -474,7 +470,6 @@ exec --no-startup-id xset s 480 dpms 600 600 600
 #exec --no-startup-id /usr/bin/dunst --config ~/.config/dunst/dunstrc
 # may need to run dbus-launch explicitly:
 #exec --no-startup-id dbus-launch /usr/bin/dunst
-exec --no-startup-id /usr/bin/dunst
 # warn when battery is low:
 #exec --no-startup-id ~/.config/i3/scripts/low_battery_warning.sh
 
@@ -512,12 +507,7 @@ exec --no-startup-id kitty
 ######################################
 
 # Tokyo Night
-client.focused #55CBEF #0B172D #C7E8FA #D9BC82 #55CBEF
-client.unfocused #17334E #0B172D #C7E8FA #D9BC82 #17334E
-client.focused_inactive #206B8B #0B172D #C7E8FA #D9BC82 #206B8B
-client.urgent #D9BC82 #0B172D #C7E8FA #D9BC82 #D9BC82
 
-exec_always --no-startup-id ~/.local/bin/frieren --dock
 
 # Application menu handled by rofi: #
 #####################################
@@ -539,5 +529,8 @@ bindsym $mod+t exec --no-startup-id rofi -show window \
 #       -config ~/.config/rofi/rofidmenu.rasi
 
 # Stanczyk OS — Tokyo Night Edition
-bindsym --release $mod+Shift+d exec --no-startup-id i3-msg -q -t send_tick frieren-grimoire
+include ~/.config/desktop-profiles/current/i3.conf
+bindsym $mod+Shift+t exec --no-startup-id ~/.local/bin/desktop-toggle
+exec --no-startup-id ~/.config/desktop-profiles/switch login
 bindsym --release $mod+u exec --no-startup-id i3-msg -q -t send_tick frieren-widgets-toggle
+bindsym --release $mod+Shift+d exec --no-startup-id ~/.config/desktop-profiles/current/menu

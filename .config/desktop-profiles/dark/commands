@@ -1,0 +1,13 @@
+#!/bin/sh
+pick=$(printf '%s\n' "$@" | rofi -dmenu -i -no-custom -theme "$HOME/.config/desktop-profiles/dark/menu.rasi") || exit
+for cmd in "$@"; do
+    [ "$cmd" = "$pick" ] || continue
+    bin="$HOME/.local/bin/$cmd"
+    case "$cmd" in
+        sable) exec kitty --class tn-sable --session=none -e "$bin" ;;
+        focus) exec kitty --session=none -e "$bin" 25 ;;
+        morning) exec kitty --session=none --hold -e "$bin" ;;
+        restore) exec "$bin" --menu ;;
+        *) exec "$bin" ;;
+    esac
+done

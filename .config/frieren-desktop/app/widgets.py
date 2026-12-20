@@ -219,6 +219,7 @@ class Editor:
             if conflict:self.status.set_text('Outside edit preserved. Saved here as a recovered copy.')
             return True
         except (OSError,ValueError) as err:
+            host.audio.play('error')
             self.status.set_text('Unsaved · '+str(err))
             return False
 
@@ -297,6 +298,7 @@ class Editor:
         self.buf.insert(self.buf.get_iter_at_offset(offset),new[k])
         self.buf.end_user_action()
         self.highlight()
+        host.audio.play('success' if new[k].lower()=='x' else 'click')
         return True
 
     def press(self,w,e):
@@ -473,6 +475,7 @@ class Artifact:
     def toggle_lock(self):
         self.opts[self.kind+'_locked']=not self.locked
         self.update_lock();self.manager.save()
+        host.audio.play('success')
 
     def settings(self):
         showing=self.stack.get_visible_child_name()=='settings'
@@ -484,6 +487,7 @@ class Artifact:
         if not showing:self.update_controls()
         self.stack.set_visible_child_name('artifact' if showing else 'settings')
         self.options.set_label('Tune' if showing else 'Done')
+        host.audio.play('menu-close' if showing else 'menu-open')
         self.schedule()
 
     def controls(self):
@@ -557,7 +561,9 @@ class Artifact:
             self.win.show_all()
             if self.stack.get_visible_child_name() is None:self.stack.set_visible_child_name('artifact')
             self.shape(self.win,self.win.get_allocation())
-            self.win.get_window().lower()
+            # Lowering a newly mapped widget would put it behind xwinwrap.
+            if not (Path(GLib.get_user_runtime_dir())/'frieren-video/mpv.sock').exists():
+                self.win.get_window().lower()
             self.position()
             if self.editor:self.editor.refresh()
         else:

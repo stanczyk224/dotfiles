@@ -9,6 +9,7 @@ from gi.repository import Gtk,Gdk,GLib,GLibUnix,GdkX11
 from atelier import *
 from pages import book,calendar_page
 import system as sysio
+from soundscape import audio
 from system import CONFIG,ROOT,NAMES
 from time import monotonic as now
 
@@ -92,6 +93,7 @@ class Grimoire:
         w.grab_focus()
         if not panel.preview:
             panel.book_id.write_text(str(GdkX11.X11Window.get_xid(w.get_window())))
+        audio.play('book-open')
         self.all=sysio.directory();self.items=self.all
         self.start=now()
         self.animate()
@@ -131,6 +133,7 @@ class Grimoire:
         return True
     def close(self,cast=False):
         if self.closing:return
+        audio.play('book-close')
         self.choice=self.items[self.index] if cast and self.items else None
         # Reverse the current progress if the shortcut is tapped mid-transition.
         t=now();elapsed=min(.21,t-self.start)
@@ -139,7 +142,9 @@ class Grimoire:
         self.seat.ungrab();self.w.destroy();self.w=None;self.panel.book=None
         if not self.panel.preview:self.panel.book_id.unlink(missing_ok=True)
         self.panel.book_lock.close()
-        if self.choice:sysio.execute(self.choice)
+        if self.choice:
+            audio.play('click')
+            sysio.execute(self.choice)
     def click(self,w,e):
         if e.button!=1 or not (0<=e.x<720 and 0<=e.y<420):self.close()
         elif 382<=e.x<=670 and 69<=e.y<348:
@@ -220,7 +225,9 @@ class Panel:
         if self.awaiting_ipc and self.w.get_realized():
             Path(os.environ['FRIEREN_READY']).touch()
             self.awaiting_ipc=False
-        if active!=self.active:self.changed=now()
+        if active!=self.active:
+            if active and self.active:audio.play('space'+str((active-1)%5))
+            self.changed=now()
         self.active=active;self.busy=busy;self.full=full
         if self.widgets:self.widgets.sync(active!=0 and active not in busy and not full)
         extra=sorted(n for n in busy if n>13 and n!=active)
@@ -264,13 +271,20 @@ class Panel:
         if target==self.hot:return
         old=self.hot
         self.hot=target
-        if 'sword' in (old,target):self.animate()
+        if 'sword' in (old,target):
+            if self.motion and not self.full:
+                if target=='sword' and self.p<1:audio.play('draw')
+                elif old=='sword' and self.p>0:audio.play('sheath')
+            self.animate()
+        elif target is not None:audio.play('hover')
         if target in NAMES:self.open_card(target)
         elif self.fly:self.defer()
         self.a.queue_draw()
     def click(self,w,e):
         if e.button==3 and self.preview:Gtk.main_quit();return
         target=hits(e.x/self.scale,self.width(),self.ids,ease(self.p))
+        if target in NAMES:audio.play('crystal'+str(NAMES.index(target)))
+        elif target is not None:audio.play('click')
         if isinstance(target,int):sysio.workspace(target)
         elif target=='sword':sysio.spawn('kitty','--session=none','-e','btop')
         elif target=='book':self.toggle_book()
@@ -300,7 +314,9 @@ class Panel:
         if not self.inside and self.hot!=self.card:self.hide_card()
         return False
     def hide_card(self):
-        if self.fly:self.fly.destroy()
+        if self.fly:
+            self.fly.destroy()
+            audio.play('menu-close')
         self.fly=None;self.card=None;self.inside=False
     def open_card(self,target):
         if self.card==target:return
@@ -310,7 +326,7 @@ class Panel:
         if target=='clock':
             x=self.width()-85;h=306
         else:
-            x=self.width()-394+44*NAMES.index(target);h=204
+            x=self.width()-394+44*NAMES.index(target);h=244 if target in ('Media','Audio') else 204
             GLib.timeout_add(90,self.request,f)
         self.cx=int(self.monitor.x+min(self.width()*self.scale-334,x*self.scale-167))
         self.cy=self.y+self.height
@@ -320,6 +336,7 @@ class Panel:
         f.connect('enter-notify-event',lambda *_:setattr(self,'inside',True))
         f.connect('leave-notify-event',self.card_leave)
         f.show_all()
+        audio.play('menu-open')
         if self.motion:
             begin=now()
             def slide():
@@ -344,7 +361,7 @@ class Panel:
         self.inside=False;self.defer()
     def draw_card(self,w,c):
         if self.card=='clock':calendar_page(c,self.month.year,self.month.month);return True
-        popup_frame(c,334,204)
+        popup_frame(c,334,244 if self.card in ('Media','Audio') else 204)
         c.save();c.translate(36,36);crystal(c,NAMES.index(self.card),True);c.restore()
         text(c,70,32,self.card,17,G,0,font='DejaVu Serif')
         c.save();c.rectangle(69,36,245,24);c.clip()
@@ -361,21 +378,43 @@ class Panel:
             text(c,64,y+5,label,14,S,0)
         return True
     def action(self,w,e):
-        if e.button!=1:self.hide_card();return
-        if self.card=='clock':
-            if e.y<54:
-                month=self.month.month-1+(-1 if e.x<167 else 1)
-                self.month=self.month.replace(year=self.month.year+month//12,month=month%12+1)
+        if e.button != 1:
+            self.hide_card()
+            return
+
+        if self.card == 'clock':
+            if e.y < 54:
+                month = self.month.month - 1 + (-1 if e.x < 167 else 1)
+                self.month = self.month.replace(
+                    year=self.month.year + month // 12,
+                    month=month % 12 + 1
+                )
                 w.queue_draw()
             return
-        i=int((e.y-66)//32)
-        if 0<=i<len(self.actions):
-            cmd=self.actions[i][1]
-            if sysio.binary(cmd[0]):sysio.spawn(*cmd)
-            else:sysio.spawn('notify-send','Unavailable',cmd[0])
-            if self.card=='Power' or cmd[0] in ('pavucontrol','nm-connection-editor','blueman-manager'):self.hide_card()
-            else:GLib.timeout_add(320,self.request,w)
 
+        i = int((e.y - 66) // 32)
+
+        if 0 <= i < len(self.actions):
+            audio.play('click')
+            cmd = self.actions[i][1]
+
+            def launch():
+                if sysio.binary(cmd[0]):
+                    sysio.spawn(*cmd)
+                else:
+                    sysio.spawn('notify-send', 'Unavailable', cmd[0])
+                return False
+
+            if cmd==sysio.SOUND_CMD or self.card == 'Power' or cmd[0] in (
+                'pavucontrol',
+                'nm-connection-editor',
+                'blueman-manager'
+            ):
+                self.hide_card()
+                GLib.timeout_add(300, launch)
+            else:
+                launch()
+                GLib.timeout_add(320, self.request, w)
 def main():
     preview='--preview' in sys.argv
     if not Gtk.init_check([])[0]:sys.exit('Cannot open X display')
@@ -388,7 +427,16 @@ def main():
         (state/'panel.pid').write_text(str(os.getpid()))
     css=Gtk.CssProvider();css.load_from_path(str(ROOT/'style/panel.css'))
     Gtk.StyleContext.add_provider_for_screen(Gdk.Screen.get_default(),css,Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    if not preview:audio.start()
     panel=Panel(preview)
+    if not preview:
+        session=os.getenv('XDG_SESSION_ID') or sysio.query('i3','--get-socketpath')
+        marker=Path(GLib.get_user_runtime_dir())/'frieren-login-session'
+        try:
+            if session and (not marker.exists() or marker.read_text()!=session):
+                marker.write_text(session)
+                GLib.timeout_add(500,audio.play,'login')
+        except OSError:pass
     GLibUnix.signal_add(GLib.PRIORITY_DEFAULT,signal.SIGTERM,lambda:Gtk.main_quit() or False)
     comp=None
     try:
@@ -397,6 +445,7 @@ def main():
             comp=sysio.sp.Popen(['picom','--config',str(ROOT/'style/fades.conf')])
         Gtk.main()
     finally:
+        if not preview:audio.stop()
         if panel.widgets:panel.widgets.close()
         if comp and comp.poll() is None:comp.terminate()
         if not preview:(state/'panel.pid').unlink(missing_ok=True)

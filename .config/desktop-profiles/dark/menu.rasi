@@ -1,0 +1,14 @@
+* {
+    font: "Noto Sans 10";
+    background-color: #000000;
+    text-color: #bbbbbb;
+    border-color: #333333;
+    border-radius: 0px;
+}
+window { width: 480px; padding: 12px; border: 1px; }
+mainbox { children: [inputbar, listview]; spacing: 8px; }
+inputbar { children: [entry]; padding: 6px; }
+listview { lines: 9; fixed-height: false; spacing: 0px; }
+element { children: [element-text]; padding: 6px; }
+element selected { background-color: #222222; text-color: #eeeeee; }
+element-text { background-color: inherit; text-color: inherit; }

@@ -1,0 +1,2 @@
+#!/bin/sh
+exec i3-msg -q -t send_tick frieren-grimoire

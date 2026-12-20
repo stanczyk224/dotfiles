@@ -1,0 +1,354 @@
+#!/usr/bin/env python3
+"""Frieren X11 wallpaper controller and systemd worker."""
+import contextlib
+import fcntl
+import html
+import json
+import os
+from pathlib import Path
+import selectors
+import shlex
+import signal
+import socket
+import struct
+import subprocess as sp
+import sys
+import time
+
+HOME = Path.home()
+ROOT = HOME/'Pictures/Wallpapers'
+VIDEOS = ROOT/'Videos'
+STATE = HOME/'.local/state/frieren-video'
+RUN = Path(os.environ.get('XDG_RUNTIME_DIR', '/run/user/'+str(os.getuid())))/'frieren-video'
+IPC = RUN/'mpv.sock'
+UNIT = 'frieren-video.service'
+CTL = ['systemctl', '--user']
+LOCK = STATE/'screen'
+os.umask(0o077)
+
+
+def videos():
+    return sorted(p for p in VIDEOS.rglob('*') if p.is_file()
+                  and p.suffix.lower() in {'.mp4', '.webm', '.gif', '.mkv'})
+
+
+def read():
+    try:
+        data = json.loads((STATE/'settings.json').read_text())
+        if isinstance(data, dict):
+            return data
+    except (OSError, ValueError):
+        pass
+    data = {}
+    try:
+        index = int((STATE.parent/'frieren-video-index').read_text())
+        if index >= 0:
+            data['file'] = str(videos()[index])
+    except (OSError, ValueError, IndexError):
+        pass
+    return data
+
+
+def write(path, data):
+    tmp = path.with_suffix('.tmp')
+    tmp.write_text(json.dumps(data))
+    tmp.replace(path)
+
+
+def background(data, image=None):
+    if image:
+        candidates = [image]
+    else:
+        candidates = [data.get('static')]
+        try:
+            args = shlex.split((HOME/'.fehbg').read_text(), comments=True)
+            if args and '--bg-fill' in args:
+                candidates.append(args[-1])
+        except (OSError, ValueError):
+            pass
+        candidates.append(ROOT/'frierenwallpaper.jpg')
+    for path in candidates:
+        if path and Path(path).is_file():
+            cmd = ['feh'] + ([] if image else ['--no-fehbg'])
+            if sp.run(cmd + ['--bg-fill', str(Path(path).absolute())]).returncode == 0:
+                data['static'] = str(Path(path).absolute())
+                return
+    raise RuntimeError('Cannot set static wallpaper with feh')
+
+
+def occupied(tree):
+    def app(n):
+        if n.get('type') == 'dockarea':
+            return False
+        if n.get('window'):
+            cls = (n.get('window_properties', {}).get('class') or '').lower()
+            name = n.get('name') or ''
+            if (n.get('window_type') in ('dock', 'desktop', 'notification')
+                    or cls in ('i3bar', 'dunst', 'xwinwrap', 'conky')
+                    or name in ('Arcane Observatory', 'Frieren Grimoire')
+                    or name.startswith('Frieren · ')):
+                return False
+            return True  # Includes fullscreen and floating applications.
+        return any(app(c) for c in children(n))
+
+    def children(n):
+        return n.get('nodes', []) + n.get('floating_nodes', [])
+
+    def focused(n):
+        return n.get('focused') or any(focused(c) for c in children(n))
+
+    if tree.get('type') == 'workspace':
+        return focused(tree) and app(tree)
+    return any(occupied(c) for c in children(tree))
+
+
+def query(*args):
+    return sp.check_output(args, text=True, timeout=4).strip()
+
+
+def reason(busy):
+    with LOCK.open('a') as handle:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return 'locked'
+    if read().get('manual'):
+        return 'manual'
+    return 'application' if busy else 'playing'
+
+
+def wallpaper_sound():
+    with contextlib.suppress(OSError, sp.SubprocessError):
+        sp.run(['i3-msg','-q','-t','send_tick','frieren-sound-wind'],
+               timeout=1, stderr=sp.DEVNULL)
+
+
+def daemon():
+    if not os.getenv('NOTIFY_SOCKET'):
+        raise RuntimeError('Use frieren-video start')
+    path = read()['file']
+    with socket.socket(socket.AF_UNIX) as events, socket.socket(socket.AF_UNIX) as player, selectors.DefaultSelector() as sel:
+        events.connect(query('i3', '--get-socketpath'))
+        body = b'["window","workspace","shutdown"]'
+        events.sendall(struct.pack('=6sII', b'i3-ipc', len(body), 2)+body)
+        sel.register(events, selectors.EVENT_READ)
+        wake, sender = socket.socketpair()
+        sender.setblocking(False)
+        signal.set_wakeup_fd(sender.fileno())
+        signal.signal(signal.SIGUSR1, lambda *_: None)
+        sel.register(wake, selectors.EVENT_READ)
+        busy = occupied(json.loads(query('i3-msg', '-t', 'get_tree')))
+        IPC.unlink(missing_ok=True)
+        cmd = ['xwinwrap', '-fs', '-fdt', '-ni', '-b', '-nf', '-ov', '--',
+               'sh', '-c', 'exec mpv --wid="$1" --input-ipc-server="$2" '
+               '--no-config --no-audio --no-osc --no-input-default-bindings '
+               '--loop-file=inf --hwdec=auto --vo=gpu --gpu-api=opengl '
+               '--no-input-cursor --cursor-autohide=no --force-window=yes '
+               '--video-sync=display-resample --framedrop=vo --no-interpolation '
+               '--gpu-context=x11egl --panscan=1 --pause -- "$3"',
+               'sh', '%WID', str(IPC), path]
+        proc = sp.Popen(cmd, env={k:v for k,v in os.environ.items() if k != 'NOTIFY_SOCKET'})
+        try:
+            deadline = time.monotonic()+12
+            while True:
+                if proc.poll() is not None or time.monotonic() >= deadline:
+                    raise RuntimeError('Renderer failed to start')
+                try:
+                    player.connect(str(IPC))
+                    break
+                except (FileNotFoundError, ConnectionRefusedError):
+                    time.sleep(.05)
+            sel.register(player, selectors.EVENT_READ)
+            player.settimeout(2)
+            def send(*args):
+                player.sendall(json.dumps({'command': args}).encode()+b'\n')
+            send('observe_property', 1, 'video-params')
+            send('observe_property', 2, 'hwdec-current')
+            ready = False
+            status = decoder = None
+            buf = packets = b''
+            while True:
+                timeout = None if ready else max(0, deadline-time.monotonic())
+                changes = sel.select(timeout)
+                if not changes:
+                    raise RuntimeError('No video output')
+                for key, _ in changes:
+                    raw = key.fileobj.recv(65536)
+                    if not raw:
+                        if key.fileobj is events:
+                            return
+                        raise RuntimeError('Renderer disconnected')
+                    if key.fileobj is events:
+                        packets += raw
+                        refresh = False
+                        while len(packets) >= 14:
+                            _, size, kind = struct.unpack('=6sII', packets[:14])
+                            if len(packets) < 14+size:
+                                break
+                            if kind == 0x80000006:
+                                return
+                            event = json.loads(packets[14:14+size])
+                            if kind == 2 and not event.get('success'):
+                                raise RuntimeError('i3 subscription rejected')
+                            refresh |= event.get('change') not in ('title', 'mark', 'urgent')
+                            packets = packets[14+size:]
+                        if refresh:
+                            busy = occupied(json.loads(query('i3-msg', '-t', 'get_tree')))
+                    elif key.fileobj is player:
+                        buf += raw
+                        while b'\n' in buf:
+                            line, buf = buf.split(b'\n', 1)
+                            msg = json.loads(line)
+                            # loadfile replace ends the previous item with reason stop.
+                            if msg.get('event') == 'end-file' and msg.get('reason') == 'stop':
+                                continue
+                            if msg.get('error', 'success') != 'success' or msg.get('event') == 'end-file':
+                                raise RuntimeError(str(msg))
+                            if msg.get('name') == 'hwdec-current':
+                                decoder = msg.get('data')
+                                if status:
+                                    write(RUN/'status.json', [status, decoder])
+                            if (msg.get('name') == 'video-params' and msg.get('data')) or (
+                                    status == 'loading' and msg.get('event') == 'playback-restart'):
+                                ready = True
+                # SIGUSR1 wakes us after an atomic settings update. Coalesced
+                # shortcuts always resolve to the latest requested selection.
+                requested = read().get('file')
+                if requested and requested != path:
+                    path = requested
+                    deadline = time.monotonic()+12
+                    ready = False
+                    send('loadfile', path, 'replace')
+                    send('set_property', 'pause', reason(busy) != 'playing')
+                    # Reapply policy after the new file has initialized.
+                    status = 'loading'
+                    write(RUN/'status.json', [status, None])
+                    continue
+                current = reason(busy)
+                if ready and current != status:
+                    send('set_property', 'pause', current != 'playing')
+                    write(RUN/'status.json', [current, decoder])
+                    if status == 'loading':
+                        wallpaper_sound()
+                    if status is None:
+                        sp.run(['systemd-notify', '--ready'], check=True)
+                        (RUN/'reload-capable').touch()
+                    status = current
+        finally:
+            IPC.unlink(missing_ok=True)
+            if proc.poll() is None:
+                proc.terminate()
+                with contextlib.suppress(sp.TimeoutExpired):
+                    proc.wait(timeout=1)
+
+
+def control(action, image=None):
+    data = read()
+    files = videos()
+    selected = Path(data.get('file', ''))
+    enabled = data.get('enabled', False)
+    if action == 'list':
+        print(*files, sep='\n')
+        return
+    if action == 'toggle':
+        action = 'stop' if enabled else 'start'
+    def ctl(*args):
+        sp.run(CTL+list(args), check=True, timeout=30)
+    if action in ('pause', 'resume'):
+        data['manual'] = action == 'pause'
+        write(STATE/'settings.json', data)
+        if enabled and IPC.exists():
+            ctl('kill', '--kill-whom=main', '--signal=USR1', UNIT)
+        return ('Manual pause' if data['manual'] else 'Automatic mode')+' · '+selected.name
+    if action == 'status':
+        state = 'static'
+        if enabled:
+            state = 'enabled, renderer unavailable'
+            if IPC.exists():
+                with contextlib.suppress(OSError, ValueError):
+                    mode, decoder = json.loads((RUN/'status.json').read_text())
+                    state = f'{mode} · decoder {decoder or "software"}'
+        return f'{state} · {selected.name} · manual={bool(data.get("manual"))}'
+    if action not in ('restore','start','next','previous','stop','image'):
+        raise RuntimeError('Use next previous start stop pause resume toggle status list')
+    live = enabled if action == 'restore' else action not in ('stop','image')
+    if live and files:
+        if action in ('next','previous'):
+            step = 1 if action == 'next' else -1
+            i = files.index(selected) if selected in files else (-1 if step == 1 else 0)
+            selected = files[(i+step) % len(files)]
+        elif selected not in files and action != 'restore':
+            selected = files[0]
+    if action == 'image' and (not image or Path(image).suffix.lower() not in {'.jpg','.jpeg','.png','.webp','.bmp','.avif'}):
+        raise RuntimeError('Select a static image')
+    if (enabled and action in ('next', 'previous') and selected in files
+            and IPC.exists() and (RUN/'reload-capable').exists()):
+        if str(selected) != data.get('file'):
+            data['file'] = str(selected)
+            write(STATE/'settings.json', data)
+            try:
+                ctl('kill', '--kill-whom=main', '--signal=USR1', UNIT)
+            except sp.CalledProcessError:
+                pass  # Service exited during selection. Use cold startup below.
+            else:
+                return 'Switching · '+selected.name
+        else:
+            return control('status')
+    background(data, image if action == 'image' else None)
+    missing = live and selected not in files
+    if missing:
+        live = False
+    os.environ.setdefault('XAUTHORITY', str(HOME/'.Xauthority'))
+    os.environ['I3SOCK'] = query('i3', '--get-socketpath')
+    ctl('import-environment', 'DISPLAY', 'XAUTHORITY', 'I3SOCK')
+    if action == 'restore':
+        ctl('daemon-reload')
+    old = 'frieren-video-wallpaper.service'
+    if sp.run(CTL+['is-active','--quiet',old]).returncode == 0:
+        ctl('stop', old)
+    (RUN.parent/'frieren-video.sock').unlink(missing_ok=True)
+    data['enabled'] = live
+    if live:
+        data['file'] = str(selected)
+    write(STATE/'settings.json', data)
+    if live:
+        sp.run(CTL+['reset-failed', UNIT], stderr=sp.DEVNULL)
+        ctl('restart', UNIT)
+        if action != 'restore':wallpaper_sound()
+        return control('status')
+    ctl('stop', UNIT)
+    if missing:
+        raise RuntimeError('Video missing · static background restored')
+    if action=='image' or (enabled and action!='restore'):wallpaper_sound()
+    return 'Static · '+Path(data['static']).name
+
+
+def notify(message):
+    with contextlib.suppress(OSError):
+        sp.Popen(['notify-send','-a','Frieren','-h','string:fgcolor:#dec18b',
+                  '-h','string:bgcolor:#0b172d','-h','string:frcolor:#87bcff',
+                  '✧ Frieren · ᚠ',html.escape(message)], start_new_session=True,
+                 stdout=sp.DEVNULL, stderr=sp.DEVNULL)
+
+
+if __name__ == '__main__':
+    STATE.mkdir(parents=True, exist_ok=True)
+    action = sys.argv[1] if len(sys.argv)>1 else 'next'
+    if action == 'daemon':
+        daemon()
+    else:
+        try:
+            with (STATE/'commands.lock').open('a') as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX)
+                if action not in ('status', 'list') and (HOME/'.config/desktop-profiles/current').resolve() == HOME/'.config/desktop-profiles/dark':
+                    sys.exit('Wallpaper disabled in Dark. Run frieren first.')
+                result = control(action, sys.argv[2] if action=='image' and len(sys.argv)>2 else None)
+            if result:
+                print(result)
+                if action not in ('status','restore') or '--notify' in sys.argv:
+                    notify(result)
+        except (RuntimeError, OSError, sp.SubprocessError) as exc:
+            with contextlib.suppress(OSError, sp.SubprocessError):
+                sp.run(['i3-msg','-q','-t','send_tick','frieren-sound-error'],timeout=1)
+            notify(str(exc))
+            sys.exit(str(exc))

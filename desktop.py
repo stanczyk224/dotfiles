@@ -56,7 +56,7 @@ def copy(src, dst):
     if b'\0' not in data:
         if not install and str(src).endswith(".kitty-session"):
             for line in data.splitlines():
-                if line and not re.fullmatch(rb"""(?:new_tab [~\w-]+|layout \w+|enabled_layouts [\w,]+|set_layout_state [0-9A-Za-z_{}\[\]",. :]+|cd /[\w/.-]+|launch 'kitty-unserialize-data=\{"id": \d+\}'|focus(?:_tab \d+)?)""",line):
+                if line and not re.fullmatch(rb"""(?:new_tab(?: [~\w-]+)?|layout \w+|enabled_layouts [\w,]+|set_layout_state [0-9A-Za-z_{}\[\]",. :]+|cd /[\w/.-]+|launch 'kitty-unserialize-data=\{"id": \d+\}'|focus(?:_tab \d+)?)""",line):
                     raise ValueError("Review changed Kitty session before backup")
         old, new = b'/home/stanczyk', os.fsencode(home)
         if not install:
@@ -66,8 +66,20 @@ def copy(src, dst):
             raise ValueError(f'Review possible credential in {src}')
     plan(dst,data,0o700 if (source/src).stat().st_mode & 0o111 else 0o600)
 
+profiles = Path('.config/desktop-profiles')
+mapped = {}
+for row in read(repo,profiles/'links').decode().splitlines():
+    src, dst = row.split()
+    if Path(dst).name != dst or dst in ('.','..'):
+        raise ValueError(row)
+    mapped['.config/'+src] = profiles/'frieren'/dst
+
+def endpoints(name):
+    other = mapped.get(name,name)
+    return (name,other) if install else (other,name)
+
 for name in read(repo,'files.txt').decode().splitlines():
-    copy(name,name)
+    copy(*endpoints(name))
 for name in read(repo,'art.txt').decode().splitlines():
     art = Path('private-art')/name
     if install and not check(repo,art).exists():
@@ -78,11 +90,12 @@ for name in read(repo,'art.txt').decode().splitlines():
     else:
         plan(art,read(home,name))
 for name in links:
-    p = check(source,name)
+    src,dst = endpoints(name)
+    p = check(source,src)
     link = os.readlink(p)
     if not link.startswith(('/usr/share/themes/','/usr/share/fontconfig/')) or '..' in Path(link).parts:
         raise ValueError(p)
-    plan(name,link)
+    plan(dst,link)
 
 prefs = state/'widgets.json'
 saved = 'profiles/widgets.json'
@@ -113,6 +126,22 @@ if install:
             f.write_bytes(read(repo,Path('.config/frieren-desktop')/part))
         subprocess.run(['sh','scripts/build'],cwd=root,check=True)
         plan('.config/frieren-desktop/app/tray.so',(root/'app/tray.so').read_bytes(),0o700)
+        flags = subprocess.check_output(['pkg-config','--cflags','--libs','cairo-xlib'],text=True).split()
+        (root/'edge.c').write_bytes(read(repo,profiles/'dark/edge.c'))
+        subprocess.run(['cc','-O2','edge.c','-o','edge',*flags],cwd=root,check=True)
+        plan(profiles/'dark/edge',(root/'edge').read_bytes(),0o700)
+        (root/'scripts/forge-sounds').write_bytes(read(repo,'.config/frieren-desktop/scripts/forge-sounds'))
+        subprocess.run(['python','-I','scripts/forge-sounds'],cwd=root,check=True)
+        for wav in (root/'assets/sounds').glob('*.wav'):
+            plan('.config/frieren-desktop/assets/sounds/'+wav.name,wav.read_bytes())
+    aliases = {'dev-workspace-rofi-center.rasi': 'menu.rasi', 'dev-workspace-rofi-menu.rasi': 'menu.rasi', 'gtk4-gtk-dark.css': 'gtk.css', 'gtk4-gtk.css': 'gtk.css', 'rofi-config.rasi': 'launcher.rasi', 'rofi-power-profiles.rasi': 'menu.rasi', 'rofi-powermenu.rasi': 'menu.rasi', 'rofi-rofidmenu.rasi': 'launcher.rasi', 'rofi-rofikeyhint.rasi': 'menu.rasi'}
+    for name,dest in aliases.items():
+        plan(profiles/'dark'/name,dest)
+    selected = check(home,profiles/'current')
+    if not selected.is_symlink() or os.readlink(selected) not in ('dark','frieren'):
+        plan(profiles/'current','frieren')
+    for name,path in mapped.items():
+        plan(name,str(home/profiles/'current'/path.name))
     plan(state/'active',os.fsencode(home/original))
 
 for p in changes:
