@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="324" height="52" viewBox="0 0 324 52">
+<defs>
+<linearGradient id="linear-pattern-0" gradientUnits="userSpaceOnUse" x1="0" y1="-16" x2="0" y2="16">
+<stop offset="0" stop-color="rgb(93.72549%, 100%, 100%)" stop-opacity="1"/>
+<stop offset="0.166667" stop-color="rgb(78.039216%, 90.980392%, 98.039216%)" stop-opacity="1"/>
+<stop offset="0.333333" stop-color="rgb(12.54902%, 41.960784%, 54.509804%)" stop-opacity="1"/>
+<stop offset="0.5" stop-color="rgb(9.019608%, 20%, 30.588235%)" stop-opacity="1"/>
+<stop offset="0.666667" stop-color="rgb(12.54902%, 41.960784%, 54.509804%)" stop-opacity="1"/>
+<stop offset="0.833333" stop-color="rgb(78.039216%, 90.980392%, 98.039216%)" stop-opacity="1"/>
+<stop offset="1" stop-color="rgb(93.72549%, 100%, 100%)" stop-opacity="1"/>
+</linearGradient>
+<linearGradient id="linear-pattern-1" gradientUnits="userSpaceOnUse" x1="0" y1="-12" x2="0" y2="12">
+<stop offset="0" stop-color="rgb(12.54902%, 41.960784%, 54.509804%)" stop-opacity="1"/>
+<stop offset="0.333333" stop-color="rgb(4.313725%, 9.019608%, 17.647059%)" stop-opacity="1"/>
+<stop offset="0.666667" stop-color="rgb(4.313725%, 9.019608%, 17.647059%)" stop-opacity="1"/>
+<stop offset="1" stop-color="rgb(9.019608%, 20%, 30.588235%)" stop-opacity="1"/>
+</linearGradient>
+</defs>
+<path fill-rule="nonzero" fill="url(#linear-pattern-0)" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(78.039216%, 90.980392%, 98.039216%)" stroke-opacity="1" stroke-miterlimit="10" d="M -304 0 L -274 -16 L -20 -16 L -10 -12 L 0 -13 L 0 13 L -10 12 L -20 16 L -274 16 Z M -304 0 " transform="matrix(1, 0, 0, 1, 316, 26)"/>
+<path fill-rule="nonzero" fill="url(#linear-pattern-1)" stroke-width="0.9" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(85.098039%, 73.72549%, 50.980392%)" stroke-opacity="1" stroke-miterlimit="10" d="M -298 0 L -272 -12 L -21 -12 L -9 0 L -21 12 L -272 12 Z M -298 0 " transform="matrix(1, 0, 0, 1, 316, 26)"/>
+<path fill="none" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(93.72549%, 100%, 100%)" stroke-opacity="1" stroke-miterlimit="10" d="M -285 0 L -268 -14 L -24 -14 " transform="matrix(1, 0, 0, 1, 316, 26)"/>
+<path fill="none" stroke-width="0.7" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(33.333333%, 79.607843%, 93.72549%)" stroke-opacity="1" stroke-miterlimit="10" d="M -277 0 L -266 10 L -23 10 " transform="matrix(1, 0, 0, 1, 316, 26)"/>
+<path fill-rule="nonzero" fill="rgb(85.098039%, 73.72549%, 50.980392%)" fill-opacity="1" d="M 45 26 L 47 20 L 49 26 L 47 32 Z M 45 26 "/>
+<path fill-rule="nonzero" fill="rgb(85.098039%, 73.72549%, 50.980392%)" fill-opacity="1" d="M 130 26 L 132 20 L 134 26 L 132 32 Z M 130 26 "/>
+<path fill-rule="nonzero" fill="rgb(85.098039%, 73.72549%, 50.980392%)" fill-opacity="1" d="M 215 26 L 217 20 L 219 26 L 217 32 Z M 215 26 "/>
+<path fill-rule="nonzero" fill="rgb(85.098039%, 73.72549%, 50.980392%)" fill-opacity="1" d="M 295 26 L 297 20 L 299 26 L 297 32 Z M 295 26 "/>
+</svg>

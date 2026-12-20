@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+source "$HOME/.local/lib/dev-workspace/common.sh"
+exec flock -n -o "$state/layout.lock" python3 "$lib/layout.py" "${0##*/}" "$project"

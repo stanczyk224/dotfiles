@@ -1,0 +1,440 @@
+#!/usr/bin/python
+"""An animated X11 spell circle for the Stockflow workspace."""
+from functools import cache
+import math
+from pathlib import Path
+import tempfile
+import subprocess
+import os
+import sys
+import time
+from math import cos, sin, pi, tau
+# Hot path: activate the existing GTK process without importing the GUI stack.
+APP_ID = 'local.stockflow.Spell'
+if __name__ == '__main__' and len(sys.argv)==1:
+    try:
+        result = subprocess.run(['gdbus','call','--session','--dest',APP_ID,
+            '--object-path','/local/stockflow/Spell',
+            '--method','org.freedesktop.Application.Activate','{}'],
+            stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=.25)
+        if result.returncode == 0:
+            sys.exit(0)
+    except (OSError,subprocess.TimeoutExpired):
+        pass
+
+import cairo
+
+SIZE = 500
+ICE = (.52, .96, 1)
+GOLD = (1, .81, .47)
+WHITE = (.92, 1, 1)
+
+
+@cache
+def fixed_rings(glow):
+    surface = cairo.ImageSurface(cairo.FORMAT_ARGB32,SIZE,SIZE)
+    ctx = cairo.Context(surface)
+    def stroke(radius,color,alpha,width):
+        ctx.set_source_rgba(*color,alpha)
+        ctx.set_line_width(width)
+        ctx.arc(250,250,radius,0,tau)
+        ctx.stroke()
+    if glow:
+        for width,alpha in [(28,.08),(18,.12),(10,.22),(5,.38)]:
+            for radius in (231,159,73):
+                stroke(radius,ICE,alpha,width)
+    else:
+        for radius in (80,159,199,231):
+            stroke(radius,WHITE,.95,1.4)
+        for radius in (85,151,164,194,235):
+            stroke(radius,GOLD,.9,1)
+    return surface
+
+
+def paint(c, t, hover=False):
+    c.save()
+    c.translate(250, 250)
+    def ink(rgb, alpha=1, width=1):
+        c.set_source_rgba(*rgb, alpha)
+        c.set_line_width(width)
+
+    def ring(r, color=ICE, alpha=.8, width=1):
+        ink(color, alpha, width)
+        c.arc(0, 0, r, 0, tau)
+        c.stroke()
+
+    def path(points, close=False):
+        c.move_to(*points[0])
+        for p in points[1:]:
+            c.line_to(*p)
+        if close:
+            c.close_path()
+        c.stroke()
+
+    def star(x, y, r, color):
+        c.save()
+        c.translate(x, y)
+        ink(color)
+        for k in range(8):
+            a = k*pi/4
+            d = r if k%2 == 0 else .19*r
+            c.line_to(d*cos(a)*.7, d*sin(a))
+        c.close_path()
+        c.fill()
+        c.restore()
+
+    pulse = .5+.5*sin(t*2.4)
+    c.set_source_surface(fixed_rings(False),-250,-250)
+    c.paint()
+    c.save()
+    c.rotate(.15*t)
+    for i in range(120):
+        c.rotate(tau/120)
+        ink(GOLD if i%5==0 else ICE, .85, 1.4 if i%5==0 else .8)
+        path([(0,-166),(0,-177 if i%5==0 else -171)])
+        if i%10==0:
+            path([(0,-177),(6,-184),(0,-193),(-6,-184)], True)
+            star(0,-184,5,GOLD)
+    c.restore()
+    # A rotating inscription drawn from geometric strokes, independent of fonts.
+    c.save()
+    c.rotate(-.105*t)
+    for i in range(60):
+        c.rotate(tau/60)
+        if i%5==0:
+            star(0,-215,9,GOLD)
+            continue
+        ink(ICE, .96, 1.65)
+        path([(0,-207),(0,-223)])
+        n = (i*37+i*i*7)%31
+        for j in range(4):
+            if n & (1<<j):
+                y = -218 if j<2 else -212
+                path([(0,y),((1 if j%2 else -1)*5, y+(-5 if n&16 else 5))])
+        if i%3==0:
+            path([(-5,-215),(5,-215)])
+    c.restore()
+    c.save()
+    c.rotate(t*.23)
+    for i in range(6):
+        c.rotate(pi/3)
+        ink(ICE,.84,1.4)
+        path([(0,-158),(41,-93),(0,-81),(-41,-93)],True)
+        ink(GOLD,.89,1.2)
+        path([(0,-143),(13,-118),(0,-96),(-13,-118)],True)
+        star(0,-119,10+3*pulse,WHITE)
+        c.save()
+        c.rotate(pi/6)
+        ink(ICE,.65)
+        path([(0,-151),(14,-123),(0,-88),(-14,-123)],True)
+        star(0,-135,5,GOLD)
+        c.restore()
+    c.restore()
+    for i in range(42):
+        a = i*2.4 + t*(.08+.02*(i%4))
+        d = 89+(i*31)%62
+        star(d*cos(a),d*sin(a),1.6+sin(i+t*2),ICE)
+    if hover:
+        c.set_source_surface(fixed_rings(True),-250,-250)
+        c.paint_with_alpha(.7+.3*pulse)
+    ring(73,GOLD if hover else ICE,.65+ .32*pulse,2 if hover else 1)
+    star(0,-31,17+3*pulse,GOLD)
+    for label,y,size,color in [('STOCKFLOW',9,16,WHITE),('CAST' if hover else 'CLICK TO CAST',32,10,GOLD)]:
+        c.select_font_face('DejaVu Serif' if size==16 else 'DejaVu Sans',0,1 if size==10 else 0)
+        c.set_font_size(size)
+        ext = c.text_extents(label)
+        c.move_to(-ext.width/2-ext.x_bearing,y)
+        ink(color)
+        c.show_text(label)
+    c.restore()
+
+
+if __name__ == '__main__' and '--preview' in sys.argv:
+    surface = cairo.ImageSurface(cairo.FORMAT_ARGB32, SIZE, SIZE)
+    ctx = cairo.Context(surface)
+    ctx.arc(250,250,249,0,tau)
+    ctx.clip()
+    paint(ctx,1.5)
+    surface.write_to_png(sys.argv[-1])
+    sys.exit()
+
+import gi
+gi.require_version('Gtk','3.0')
+from gi.repository import Gtk, Gdk, GLib
+
+
+def load_figure(filename,width,height):
+    source = cairo.ImageSurface.create_from_png(os.path.expanduser('~/Pictures/'+filename))
+    scale = min(width/source.get_width(),height/source.get_height())
+    surface = cairo.ImageSurface(cairo.FORMAT_ARGB32,round(source.get_width()*scale),
+                                 round(source.get_height()*scale))
+    ctx = cairo.Context(surface)
+    ctx.scale(scale,scale)
+    ctx.set_source_surface(source,0,0)
+    ctx.get_source().set_filter(cairo.FILTER_BEST)
+    ctx.paint()
+    return surface
+
+
+def halo(figure,color):
+    # Cache a luminous rim around the alpha silhouette, outside the original image.
+    surface = cairo.ImageSurface(cairo.FORMAT_ARGB32,figure.get_width()+48,figure.get_height()+48)
+    ctx = cairo.Context(surface)
+    ctx.translate(24,24)
+    for radius,alpha in [(22,.006),(16,.012),(10,.025),(6,.045),(3,.085)]:
+        ctx.set_source_rgba(*color,alpha)
+        for i in range(32):
+            angle = tau*i/32
+            ctx.mask_surface(figure,radius*cos(angle),radius*sin(angle))
+    return surface
+
+
+def artwork(filename,width,height,color):
+    source = Path.home()/'Pictures'/filename
+    folder = Path.home()/'.cache'/'stockflow-spell'
+    key = f'{source.stem}-{width}x{height}-{source.stat().st_mtime_ns}-v1'
+    paths = [folder/(key+suffix) for suffix in ('.png','-glow.png')]
+    if all(path.is_file() for path in paths):
+        try:
+            return tuple(cairo.ImageSurface.create_from_png(str(path)) for path in paths)
+        except (OSError,cairo.Error):
+            pass
+    figure = load_figure(filename,width,height)
+    glow = halo(figure,color)
+    try:
+        folder.mkdir(parents=True,exist_ok=True)
+        for image,path in zip((figure,glow),paths):
+            with tempfile.NamedTemporaryFile(dir=folder,delete=False) as tmp:
+                image.write_to_png(tmp)
+            os.replace(tmp.name,path)
+    except OSError:
+        pass
+    return figure,glow
+
+
+class Spell(Gtk.Application):
+    def __init__(self):
+        super().__init__(application_id=APP_ID)
+        self.set_inactivity_timeout(300000)
+        self.popup = None
+        self.compositor = None
+        self.waiting = False
+
+    def do_activate(self):
+        if self.popup:
+            self.dismiss()
+            return
+        if self.waiting:
+            self.quit()
+            return
+        if not Gdk.Screen.get_default().is_composited():
+            # Supply alpha compositing only while the spell is visible.
+            try:
+                self.compositor = subprocess.Popen(
+                    ['picom','--config',os.path.expanduser('~/.config/picom/stockflow-spell.conf')])
+            except OSError:
+                pass
+            else:
+                self.waiting = True
+                self.hold()
+                self.deadline = time.monotonic()+.35
+                GLib.timeout_add(8,self.wait_for_alpha)
+                return
+        self.show_spell()
+
+    def wait_for_alpha(self):
+        if (not Gdk.Screen.get_default().is_composited()
+                and self.compositor.poll() is None and time.monotonic()<self.deadline):
+            return True
+        self.waiting = False
+        self.show_spell()
+        self.release()
+        return False
+
+    def dismiss(self):
+        if self.popup:
+            w,self.popup = self.popup,None
+            display = w.get_display()
+            w.destroy()
+            display.sync()
+        self.stop_compositor()
+
+    def stop_compositor(self):
+        if self.compositor and self.compositor.poll() is None:
+            self.compositor.terminate()
+        self.compositor = None
+
+    def do_shutdown(self):
+        self.stop_compositor()
+        Gtk.Application.do_shutdown(self)
+
+    def show_spell(self):
+        screen = Gdk.Screen.get_default()
+        self.alpha = screen.is_composited() and screen.get_rgba_visual() is not None
+        display = Gdk.Display.get_default()
+        _, x, y = display.get_default_seat().get_pointer().get_position()
+        area = display.get_monitor_at_point(x,y).get_geometry()
+        self.side = min(SIZE, int(.75*min(area.width,area.height)))
+        self.hover = None
+        self.fade = None
+        self.start = time.monotonic()
+        self.layout(area.width,area.height)
+        w = self.popup = Gtk.Window(type=Gtk.WindowType.POPUP)
+        self.add_window(w)
+        w.set_decorated(False)
+        w.set_size_request(area.width,area.height)
+        w.move(area.x,area.y)
+        if self.alpha:
+            w.set_visual(screen.get_rgba_visual())
+        w.set_app_paintable(True)
+        css = Gtk.CssProvider()
+        css.load_from_data(b'window {background: transparent; box-shadow: none; border: none;}')
+        w.get_style_context().add_provider(css,Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        w.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.POINTER_MOTION_MASK)
+        w.connect('button-press-event',self.click)
+        w.connect('motion-notify-event',self.motion)
+        w.connect('leave-notify-event',lambda widget,event: self.set_hover(widget,None))
+        w.connect('draw',self.draw_overlay)
+        w.realize()
+        disk = cairo.ImageSurface(cairo.FORMAT_A1,self.side,self.side)
+        ctx = cairo.Context(disk)
+        ctx.arc(self.side/2,self.side/2,self.side/2,0,tau)
+        ctx.fill()
+        inputs = Gdk.cairo_region_create_from_surface(disk)
+        inputs.translate(self.left,self.top)
+        inputs.union(self.figure_region)
+        w.input_shape_combine_region(inputs)
+        if not self.alpha:
+            self.update_shape(w)
+        self.pointer = Gdk.Cursor.new_from_name(display,'pointer')
+        w.add_tick_callback(self.tick)
+        w.show_all()
+        self.set_hover(w,self.target(x-area.x,y-area.y))
+
+    def layout(self,width,height):
+        self.left = (width-self.side)//2
+        self.top = (height-self.side)//2
+        fixed_rings(False)
+        fixed_rings(True)
+        self.figures = {}
+        self.figure_region = cairo.Region()
+        margin = min(24,self.left//10)
+        next_x = margin
+        for command,filename,color in [('dashboard','Stark.png',(1,.38,.09)),
+                                       ('study','Fern.png',(.76,.42,1)),
+                                       ('sable','Frieren.png',ICE)]:
+            try:
+                limit = self.left if command=='sable' else int(self.left*.60)
+                # Match visible heights despite different transparent PNG margins.
+                fraction = {'dashboard':.39,'study':.39,'sable':.40}[command]
+                figure,glow = artwork(filename,limit,int(height*fraction),color)
+            except (OSError,cairo.Error) as exc:
+                print('Cannot load',filename,exc,file=sys.stderr)
+                continue
+            shape = Gdk.cairo_region_create_from_surface(figure)
+            bounds = shape.get_extents()
+            if command=='sable':
+                x = width-margin-bounds.x-bounds.width
+            else:
+                x = next_x-bounds.x
+                next_x += bounds.width+margin
+            y = height-figure.get_height()
+            absolute = shape.copy()
+            absolute.translate(x,y)
+            self.figure_region.union(absolute)
+            self.figures[command] = (figure,shape,x,y,glow)
+
+    def update_shape(self,w):
+        # No compositor: expose the real desktop through the X11 bounding shape.
+        region = self.figure_region.copy()
+        if self.fade is None:
+            self.frame = cairo.ImageSurface(cairo.FORMAT_ARGB32,self.side,self.side)
+            ctx = cairo.Context(self.frame)
+            ctx.scale(self.side/SIZE,self.side/SIZE)
+            paint(ctx,time.monotonic()-self.start,self.hover=='stockflow')
+            disk = Gdk.cairo_region_create_from_surface(self.frame)
+            disk.translate(self.left,self.top)
+            region.union(disk)
+        w.shape_combine_region(region)
+
+    def target(self,x,y):
+        if math.hypot(x-self.left-self.side/2,y-self.top-self.side/2) < self.side/2:
+            return 'stockflow'
+        for name,(_,shape,fx,fy,_) in self.figures.items():
+            if shape.contains_point(int(x)-fx,int(y)-fy):
+                return name
+
+    def tick(self,w,clock):
+        if not self.alpha:
+            self.update_shape(w)
+        if self.fade is not None:
+            if self.progress() >= 1:
+                self.launch('stockflow')
+                return False
+            w.queue_draw()
+        else:
+            w.queue_draw_area(self.left,self.top,self.side,self.side)
+        return True
+
+    def motion(self,w,e):
+        self.set_hover(w,self.target(e.x,e.y))
+
+    def set_hover(self,w,target):
+        if self.hover != target:
+            for name in (self.hover,target):
+                if name in self.figures:
+                    _,_,x,y,glow = self.figures[name]
+                    w.queue_draw_area(x-24,y-24,glow.get_width(),glow.get_height())
+            self.hover = target
+            w.get_window().set_cursor(self.pointer if target else None)
+
+    def draw_overlay(self,w,c):
+        opacity = 1 if self.fade is None else 1-self.progress()
+        c.set_operator(cairo.OPERATOR_SOURCE)
+        c.set_source_rgba(0,0,0,0)
+        c.paint()
+        c.set_operator(cairo.OPERATOR_OVER)
+        for name,(figure,_,fx,fy,glow) in self.figures.items():
+            if self.hover == name:
+                c.set_source_surface(glow,fx-24,fy-24)
+                c.paint_with_alpha(opacity)
+            c.set_source_surface(figure,fx,fy)
+            c.paint_with_alpha(opacity)
+        if self.fade is None and not self.alpha:
+            c.set_source_surface(self.frame,self.left,self.top)
+            c.paint()
+        elif self.fade is None:
+            c.save()
+            c.translate(self.left,self.top)
+            c.scale(self.side/SIZE,self.side/SIZE)
+            paint(c,time.monotonic()-self.start,self.hover == 'stockflow')
+            c.restore()
+        return True
+
+    def progress(self):
+        t = min(1,(time.monotonic()-self.fade)/.42)
+        return t*t*(3-2*t)
+
+    def launch(self,name):
+        cmd = [os.path.expanduser('~/.local/bin/'+name)]
+        if name == 'sable':
+            cmd = ['kitty','--class','tn-sable','--session=none','-e',*cmd]
+        self.dismiss()
+        try:
+            subprocess.Popen(cmd,cwd=os.path.expanduser('~'),start_new_session=True)
+        except OSError as error:
+            subprocess.Popen(['notify-send',name,str(error)])
+
+    def click(self,w,e):
+        if e.button == 3:
+            self.dismiss()
+        elif e.button == 1 and self.fade is None:
+            target = self.target(e.x,e.y)
+            if target in self.figures:
+                self.launch(target)
+            elif target == 'stockflow':
+                self.fade = time.monotonic()
+
+
+if __name__ == '__main__':
+    sys.exit(Spell().run(sys.argv))

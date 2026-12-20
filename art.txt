@@ -1,0 +1,10 @@
+Pictures/Fern.png
+Pictures/Frieren.png
+Pictures/Stark.png
+Pictures/Wallpapers/frieren-beyond-3840x2160-24988.jpg
+Pictures/Wallpapers/frieren-beyond-3840x2160-25925.jpg
+Pictures/Wallpapers/frierenwallpaper.jpg
+Pictures/Wallpapers/frierenwallpaper2.jpg
+Pictures/Wallpapers/wall.jpg
+.config/fastfetch/anime.png
+.config/fastfetch/anime2.png

@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -eu
+umask 077
+export PATH="$HOME/.local/bin:$PATH"
+exec python3 -EsB "$HOME/.local/lib/dev-workspace/launch.py" "${0##*/}" "$@"

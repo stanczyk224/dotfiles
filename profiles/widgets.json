@@ -1,0 +1,24 @@
+{
+  "clock": [
+    214,
+    251,
+    416,
+    472
+  ],
+  "journal": [
+    1195,
+    107,
+    526,
+    744
+  ],
+  "clock_locked": false,
+  "journal_locked": true,
+  "visible": true,
+  "opacity": 88,
+  "font": 16,
+  "motion": 42,
+  "twelve": false,
+  "accent": "#55CBEF",
+  "gold": "#D9BC82",
+  "base": "#0B172D"
+}

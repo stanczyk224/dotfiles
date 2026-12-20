@@ -1,0 +1,26 @@
+#arcane, #arcane box, #arcane drawingarea {
+ background-color: #0B172D;
+ border: none;
+ box-shadow: none;
+}
+#arcane viewport, #arcane scrolledwindow {
+    background: #0B172D;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+}
+#grimoire, #grimoire decoration {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+}
+window#grimoire.popup, window#grimoire.popup > decoration,
+window#grimoire.csd > decoration, window#grimoire.solid-csd > decoration {
+    box-shadow: none;
+    -gtk-icon-shadow: none;
+    text-shadow: none;
+    outline: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}

@@ -134,3 +134,24 @@ textbox-prompt-colon {
     margin:     0px 0.3em 0em 0em;
     text-color: @normal-foreground;
 }
+
+* {
+  background: #0B172D;
+  foreground: #C7E8FA;
+  normal-foreground: #C7E8FA;
+  normal-background: #0B172D;
+  alternate-normal-foreground: #C7E8FA;
+  alternate-normal-background: #0B172D;
+  selected-normal-foreground: #55CBEF;
+  selected-normal-background: #17334E;
+  border-color: #D9BC82;
+  separatorcolor: #206B8B;
+}
+window {border: 1px; border-color: #D9BC82;}
+element {padding: 7px;}
+window { border: 2px; border-radius: 0px; padding: 14px; background-color: #0B172D; }
+mainbox { border: 1px 0px; border-color: #206B8B; padding: 8px 0px; spacing: 8px; }
+element { border: 0px 0px 0px 2px; border-color: #0B172D; padding: 8px 12px; }
+element selected.normal { background-color: #17334E; text-color: #55CBEF; border-color: #D9BC82; }
+prompt { text-color: #D9BC82; }
+entry { text-color: #C7E8FA; }

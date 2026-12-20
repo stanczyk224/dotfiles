@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+source "$HOME/.local/lib/dev-workspace/common.sh"
+source "$lib/backup.sh"
+trap 'notify-send "Rice" "Не удалось выполнить действие. Проверьте терминал." || true' ERR
+menu() {
+    rofi -no-config -theme "$cfg/rofi/menu.rasi" -dmenu -no-custom -i -p "$1" || true
+}
+choose_backup() {
+    local selection confirm family
+    family=$(printf '%s\n' 'Снимки Stanczyk OS' 'Старые копии Rice' | menu "Источник")
+    if [[ $family == 'Снимки Stanczyk OS' ]]; then
+        "$HOME/.local/bin/restore" --menu
+        return
+    fi
+    [[ $family == 'Старые копии Rice' ]] || return 0
+    selection=$(find "$backups" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort -r | menu "Копия")
+    [[ -n $selection ]] || return 0
+    confirm=$(printf '%s\n' Отмена Восстановить | menu "Заменить настройки из $selection?")
+    [[ $confirm == Восстановить ]] || return 0
+    restore "$selection"
+    notify-send Rice 'Настройки восстановлены. Перезапустите нужные приложения.'
+}
+case ${1:-} in
+    --backup) backup; exit ;;
+    --restore) choose_backup; exit ;;
+    '') ;;
+    *) exit 2 ;;
+esac
+choice=$(printf '%s\n' 'Обои' 'Перезагрузить i3' 'Перезапустить Polybar' 'Тема Kitty' \
+    'Открыть настройки' 'Dashboard' 'Сведения о системе' 'Создать копию' 'Восстановить копию' | menu 'Tokyo Night')
+case "$choice" in
+    Обои)
+        dir="$HOME/Pictures/Wallpapers"
+        file=$(find "$dir" -type f \( -iname '*.jpg' -o -iname '*.png' -o -iname '*.jpeg' -o -iname '*.webp' \) -printf '%P\n' | sort | menu 'Обои на сеанс')
+        if [[ -n $file && -f $dir/$file ]]; then feh --no-fehbg --bg-fill "$dir/$file"; fi ;;
+    'Перезагрузить i3')
+        i3 -C -c "$HOME/.config/i3/config"
+        i3-msg reload ;;
+    'Перезапустить Polybar')
+        if pgrep -u "$UID" -x polybar >/dev/null; then
+            polybar-msg cmd restart
+        else
+            polybar main >/dev/null 2>&1 &
+        fi ;;
+    'Тема Kitty')
+        backup
+        kitty /usr/bin/kitten themes ;;
+    'Открыть настройки') xdg-open "$HOME/.config" ;;
+    Dashboard) dashboard ;;
+    'Сведения о системе') kitty --hold fastfetch ;;
+    'Создать копию') dest=$(backup); notify-send Rice "$dest" ;;
+    'Восстановить копию') choose_backup ;;
+esac

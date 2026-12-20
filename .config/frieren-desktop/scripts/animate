@@ -1,0 +1,16 @@
+#!/usr/bin/python
+from pathlib import Path
+import sys, subprocess
+root=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(root/'app'))
+from panel import cairo,clamp,ease,render
+cmd=['ffmpeg','-loglevel','error','-y','-f','rawvideo','-pixel_format','bgra','-video_size','800x52','-framerate','30','-i','-','-filter_complex','split[a][b];[a]palettegen[p];[b][p]paletteuse=dither=bayer','-loop','0',str(root/'previews/sword.gif')]
+with subprocess.Popen(cmd,stdin=subprocess.PIPE) as encoder:
+    surface=cairo.ImageSurface(cairo.FORMAT_ARGB32,800,52)
+    ctx=cairo.Context(surface)
+    for j in range(96):
+        t=j/30
+        p=ease(min(clamp((t-.5)/.32),clamp((2.8-t)/.32)))
+        render(ctx,1796,list(range(1,14)),3,{1,3},'sword',p,(37,68,92),1,t,True,'21:48')
+        encoder.stdin.write(surface.get_data())
+if encoder.returncode:sys.exit(encoder.returncode)

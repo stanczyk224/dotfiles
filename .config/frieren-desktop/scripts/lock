@@ -1,0 +1,7 @@
+#!/bin/sh
+# Foreground mode lets xss-lock track the entire lock lifetime.
+img="$HOME/.config/frieren-desktop/assets/ward.png"
+if [ -r "$img" ]; then
+    i3lock --nofork -i "$img" && exit 0
+fi
+exec i3lock --nofork -c 0b172d

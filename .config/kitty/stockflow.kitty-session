@@ -1,0 +1,47 @@
+
+new_tab gradle
+layout fat
+enabled_layouts fat,grid,horizontal,splits,stack,tall,vertical
+set_layout_state {"main_bias": [0.5, 0.5], "biased_map": {}, "opts": {"full_size": 1, "bias": 50, "mirrored": "n"}, "class": "Fat", "all_windows": {"active_group_idx": 0, "active_group_history": [], "window_groups": [{"id": 1, "window_ids": [1]}]}}
+cd /home/stanczyk/Projects/Java/Stock-Flow-AI
+
+launch 'kitty-unserialize-data={"id": 1}'
+focus
+
+new_tab ~requests
+layout fat
+enabled_layouts fat,grid,horizontal,splits,stack,tall,vertical
+set_layout_state {"main_bias": [0.5, 0.5], "biased_map": {}, "opts": {"full_size": 1, "bias": 50, "mirrored": "n"}, "class": "Fat", "all_windows": {"active_group_idx": 0, "active_group_history": [], "window_groups": [{"id": 2, "window_ids": [2]}]}}
+cd /home/stanczyk
+
+launch 'kitty-unserialize-data={"id": 2}'
+focus
+
+new_tab ~sql
+layout fat
+enabled_layouts fat,grid,horizontal,splits,stack,tall,vertical
+set_layout_state {"main_bias": [0.5, 0.5], "biased_map": {}, "opts": {"full_size": 1, "bias": 50, "mirrored": "n"}, "class": "Fat", "all_windows": {"active_group_idx": 0, "active_group_history": [], "window_groups": [{"id": 3, "window_ids": [5]}]}}
+cd /home/stanczyk
+
+launch 'kitty-unserialize-data={"id": 5}'
+focus
+
+new_tab ~nvim
+layout fat
+enabled_layouts fat,grid,horizontal,splits,stack,tall,vertical
+set_layout_state {"main_bias": [0.5, 0.5], "biased_map": {}, "opts": {"full_size": 1, "bias": 50, "mirrored": "n"}, "class": "Fat", "all_windows": {"active_group_idx": 0, "active_group_history": [], "window_groups": [{"id": 4, "window_ids": [7]}]}}
+cd /home/stanczyk/Projects/Java/Stock-Flow-AI
+
+launch 'kitty-unserialize-data={"id": 7}'
+focus
+
+new_tab ~terminal
+layout fat
+enabled_layouts fat,grid,horizontal,splits,stack,tall,vertical
+set_layout_state {"main_bias": [0.5, 0.5], "biased_map": {}, "opts": {"full_size": 1, "bias": 50, "mirrored": "n"}, "class": "Fat", "all_windows": {"active_group_idx": 0, "active_group_history": [], "window_groups": [{"id": 5, "window_ids": [9]}]}}
+cd /home/stanczyk
+
+launch 'kitty-unserialize-data={"id": 9}'
+focus
+
+focus_tab 4

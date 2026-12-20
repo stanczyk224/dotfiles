@@ -1,0 +1,47 @@
+#!/usr/bin/python
+"""Static layout proof using the production dial, frame and template. No user text."""
+from pathlib import Path
+import datetime as dt
+import sys
+root=Path(__file__).resolve().parents[1]
+sys.path[:0]=[str(root/'app'),str(root/'assets')]
+from celestial import frame,dial
+from atelier import *
+import journal
+from widgets import backdrop,fill_wall
+
+opts=journal.DEFAULTS
+now=dt.datetime.now().astimezone()
+wall=backdrop(1920,1080)
+art=cairo.ImageSurface(cairo.FORMAT_ARGB32,1920,1080)
+if wall:fill_wall(art,wall,0,0,1920)
+desktop=cairo.Context(art)
+for kind,title in [('clock','Astral Watch'),('journal','Adventurer’s Journal')]:
+    x,y,w,h=opts[kind]
+    layer=cairo.ImageSurface(cairo.FORMAT_ARGB32,w,h)
+    c=cairo.Context(layer)
+    frame(c,w,h,kind,opts)
+    text(c,27,33,title,16,G,0,True,'DejaVu Serif')
+    text(c,w-111,33,'Lock',13,M)
+    text(c,w-54,33,'Tune',13,M)
+    for n in (10,16,22):line(c,[(w-31+n,h-4),(w-4,h-31+n)],G,1.5)
+    if kind=='clock':
+        c.save();c.translate(27,53);dial(c,w-51,h-73,now,4,opts);c.restore()
+        layer.write_to_png(str(root/'previews/clock.png'))
+    else:
+        text(c,44,78,'‹',19,M);text(c,w-39,78,'›',19,M)
+        text(c,w/2,78,opts['current'],15,M,bold=True,font='DejaVu Serif')
+        for i,word in enumerate(('New','Rename','Delete','+ Task')):
+            text(c,28+(i+.5)*(w-52)/4,116,word,13,M)
+        v=153
+        for row in journal.TEMPLATE.format(project='StockFlow AI · Java backend').splitlines():
+            tag=row.startswith('#')
+            project=row.startswith('# ')
+            if tag:v+=6
+            text(c,36,v,row,18 if project else 15,G if project or row.startswith('-') else M if tag else S,
+                 0,tag,'DejaVu Serif' if project else 'DejaVu Sans')
+            v+=22
+        text(c,28,h-26,now.strftime('Last modified   %d %b %Y  ·  %H:%M:%S'),12,G,0)
+        layer.write_to_png(str(root/'previews/journal.png'))
+    desktop.set_source_surface(layer,x,y);desktop.paint()
+art.write_to_png(str(root/'previews/widgets.png'))

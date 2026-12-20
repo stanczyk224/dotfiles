@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+source "$HOME/.local/lib/dev-workspace/common.sh"
+mkdir -p "$state"
+if error=$(flock -w 5 -E 75 -o "$state/layout.lock" python3 "$lib/layout.py" dashboard "$project" 2>&1); then
+    exit 0
+else
+    status=$?
+    if (( status == 75 )); then
+        error="Another workspace is still starting. Try Dashboard again in a moment."
+    fi
+    printf '%s\n' "$error" >&2
+    notify-send "Dashboard" "${error:-Dashboard could not start.}" || true
+    exit "$status"
+fi

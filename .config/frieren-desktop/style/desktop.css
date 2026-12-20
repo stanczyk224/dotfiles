@@ -1,0 +1,11 @@
+selection {background-color:#206B8B; color:#efffff;}
+progressbar progress, scale highlight {background-color:#55CBEF; background-image:none;}
+menu, .context-menu {background-color:#0B172D; color:#C7E8FA; border:1px solid #D9BC82;}
+menuitem:hover {background-color:#17334E; color:#55CBEF;}
+menu, .context-menu {padding: 5px; background-image:none; border-radius:0;}
+menu menuitem {padding: 6px 12px; border-left:2px solid transparent;}
+menu menuitem:hover {background-image:none; border-left-color:#55CBEF;}
+menu menuitem:disabled {color:#7690a8;}
+menu separator {background:#206B8B; min-height:1px; margin:4px 8px;}
+popover.background {background:#0B172D; color:#C7E8FA; border:1px solid #D9BC82;}
+popover.background modelbutton:hover {background:#17334E; color:#55CBEF;}

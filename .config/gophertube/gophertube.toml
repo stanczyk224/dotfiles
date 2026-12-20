@@ -1,0 +1,5 @@
+search_limit = 50
+quality = "1080p"
+downloads_path = "/home/stanczyk/Videos/GopherTube"
+theme = "Everforest"
+fullscreen = true

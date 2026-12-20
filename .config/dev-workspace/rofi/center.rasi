@@ -1,0 +1,14 @@
+* {
+  font: "JetBrainsMono Nerd Font 12";
+  background-color: #0B172D;
+  text-color: #C7E8FA;
+}
+window { width: 550px; padding: 24px; border: 2px; border-radius: 0px; border-color: #D9BC82; }
+mainbox { children: [ inputbar, listview ]; spacing: 15px; }
+inputbar { children: [prompt, entry]; padding: 13px; spacing: 15px; border-radius: 0px; background-color: #17334E; }
+prompt { text-color: #D9BC82; background-color: inherit; }
+entry { placeholder: "Поиск…"; placeholder-color: #94B4C9; background-color: inherit; }
+listview { lines: 13; fixed-height: false; spacing: 3px; }
+element { padding: 9px 14px; border-radius: 0px; }
+element selected.normal { background-color: #17334E; text-color: #55CBEF; }
+element-text, element-icon { background-color: inherit; text-color: inherit; }

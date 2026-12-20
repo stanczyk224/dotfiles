@@ -1,0 +1,12 @@
+[general]
+framerate = 24
+bar_width = 2
+[input]
+method = pulse
+source = auto
+[color]
+gradient = 1
+gradient_count = 3
+gradient_color_1 = '#73daca'
+gradient_color_2 = '#7aa2f7'
+gradient_color_3 = '#bb9af7'

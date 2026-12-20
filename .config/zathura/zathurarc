@@ -1,0 +1,9 @@
+set recolor true
+set recolor-darkcolor "#cdd6f4"
+set recolor-lightcolor "#1e1e2e"
+set recolor-keephue true
+
+set adjust-open width
+set scroll-step 50
+set zoom-step 10
+set page-padding 8

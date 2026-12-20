@@ -18,4 +18,10 @@ source /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
 eval "$(starship init zsh)"
 
 # Syntax highlighting
+
 source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+fastfetch
+
+# >>> Codex installer >>>
+export PATH="/home/stanczyk/.local/bin:$PATH"
+# <<< Codex installer <<<

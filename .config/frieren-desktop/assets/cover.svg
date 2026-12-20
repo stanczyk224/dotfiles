@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="120" height="64" viewBox="0 0 120 64">
+<defs>
+<radialGradient id="radial-pattern-0" gradientUnits="userSpaceOnUse" cx="0" cy="-3" fx="0" fy="-3" r="12" gradientTransform="matrix(1, 0, 0, 1, 40, 32)">
+<stop offset="0" stop-color="rgb(33.333333%, 79.607843%, 93.72549%)" stop-opacity="0.56"/>
+<stop offset="0.38" stop-color="rgb(33.333333%, 79.607843%, 93.72549%)" stop-opacity="0.2632"/>
+<stop offset="1" stop-color="rgb(33.333333%, 79.607843%, 93.72549%)" stop-opacity="0"/>
+</radialGradient>
+</defs>
+<path fill-rule="nonzero" fill="rgb(9.019608%, 20%, 30.588235%)" fill-opacity="1" stroke-width="1.5" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(85.098039%, 73.72549%, 50.980392%)" stroke-opacity="1" stroke-miterlimit="10" d="M -18 -16 L 11 -20 L 18 -15 L 18 15 L -14 20 L -18 16 Z M -18 -16 " transform="matrix(1, 0, 0, 1, 40, 32)"/>
+<path fill="none" stroke-width="2" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(100%, 95.294118%, 79.215686%)" stroke-opacity="1" stroke-miterlimit="10" d="M -15 16 L 15 12 L 15 15 L -14 19 " transform="matrix(1, 0, 0, 1, 40, 32)"/>
+<path fill-rule="nonzero" fill="rgb(4.313725%, 9.019608%, 17.647059%)" fill-opacity="1" stroke-width="1.4" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(85.098039%, 73.72549%, 50.980392%)" stroke-opacity="1" stroke-miterlimit="10" d="M -18 -17 L 12 -21 L 12 11 L -18 16 Z M -18 -17 " transform="matrix(1, 0, 0, 1, 40, 32)"/>
+<path fill="none" stroke-width="2" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(85.098039%, 73.72549%, 50.980392%)" stroke-opacity="1" stroke-miterlimit="10" d="M -13 -17 L -13 15 " transform="matrix(1, 0, 0, 1, 40, 32)"/>
+<path fill-rule="nonzero" fill="rgb(9.019608%, 20%, 30.588235%)" fill-opacity="1" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke="rgb(85.098039%, 73.72549%, 50.980392%)" stroke-opacity="1" stroke-miterlimit="10" d="M -10 -3 L 0 -15.800781 L 10 -3 L 0 9.800781 Z M -10 -3 " transform="matrix(1, 0, 0, 1, 40, 32)"/>
+<path fill-rule="nonzero" fill="url(#radial-pattern-0)" d="M 52 29 C 52 35.628906 46.628906 41 40 41 C 33.371094 41 28 35.628906 28 29 C 28 22.371094 33.371094 17 40 17 C 46.628906 17 52 22.371094 52 29 "/>
+<path fill-rule="nonzero" fill="rgb(100%, 95.294118%, 79.215686%)" fill-opacity="1" d="M 45.359375 29 L 41.019531 30.019531 L 40 37 L 38.980469 30.019531 L 34.640625 29 L 38.980469 27.980469 L 40 21 L 41.019531 27.980469 Z M 45.359375 29 "/>
+<path fill-rule="nonzero" fill="rgb(85.098039%, 73.72549%, 50.980392%)" fill-opacity="1" d="M 50 27 L 58 27 L 58 33 L 50 33 Z M 50 27 "/>
+<path fill-rule="nonzero" fill="rgb(12.54902%, 41.960784%, 54.509804%)" fill-opacity="1" d="M 52 30 L 54 28 L 56 30 L 54 32 Z M 52 30 "/>
+</svg>

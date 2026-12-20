@@ -1,0 +1,34 @@
+#arcWidget, #arcWidget decoration, #arcWidget overlay, #arcWidget box,
+#arcWidget stack, #arcWidget viewport, #arcWidget eventbox,
+#arcWidget scrolledwindow, #arcWidget textview, #arcWidget textview text {
+  background: transparent; box-shadow: none; border: none;
+}
+#arcWidget { color: #C7E8FA; font: 13px "DejaVu Sans"; }
+#arcWidget label {color: #C7E8FA;}
+#arcWidget .heading {font: bold 16px "DejaVu Serif"; color: @gold;}
+#arcWidget .folio {font: bold 15px "DejaVu Serif"; color: @mana;}
+#arcWidget .foot {font-size: 12px; color: @gold;}
+#arcWidget button {
+  background: transparent; color: @mana; padding: 3px 6px;
+  min-height: 21px; min-width: 0; border: 1px solid transparent;
+  border-radius:0; box-shadow:none; text-shadow:none;
+}
+#arcWidget button label {color: inherit;}
+#arcWidget button:hover, #arcWidget button:focus {
+  background: alpha(@mana,.12); border-bottom-color: @gold; color: #fff3ca;
+}
+#arcWidget .warning label { color: #ffc6a8; }
+#arcWidget entry {
+  background: alpha(#0B172D,.75); padding: 5px; color: #efffff;
+  border: 1px solid @gold; border-radius:0; min-height:24px; caret-color:@mana;
+}
+#arcWidget textview, #arcWidget textview text {
+  font: FONTpx "DejaVu Sans"; color: #E0F0FC; caret-color: @mana;
+}
+#arcWidget selection {background-color: #206B8B; color: white;}
+#arcWidget scrollbar, #arcWidget trough {background: transparent; border:none;}
+#arcWidget scrollbar slider {background: alpha(@gold,.65); min-width: 4px;}
+#arcWidget scale {padding:6px;}
+#arcWidget scale trough {background: #245273; min-height:3px;}
+#arcWidget scale highlight {background: @mana;}
+#arcWidget scale slider {background: @gold; border:1px solid #0B172D; border-radius:0;}

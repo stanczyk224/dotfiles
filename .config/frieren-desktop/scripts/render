@@ -1,0 +1,63 @@
+#!/usr/bin/python
+import sys
+from pathlib import Path
+root=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(root/'app'))
+from panel import *
+def surface(w,h,name,draw):
+    img=cairo.ImageSurface(cairo.FORMAT_ARGB32,w,h)
+    draw(cairo.Context(img));img.write_to_png(str(root/name))
+def sample_tray(c,count):
+    # Illustrate the layout with installed Qogir icons. Live slots are XEmbed.
+    from reliquary import geometry,PAD
+    gi.require_version('Rsvg','2.0')
+    from gi.repository import Rsvg
+    width,step,last=geometry(count,24,234)
+    c.save();c.translate(1920-width,0)
+    tray_frame(c,width,H,last>0)
+    names=['telegram-panel','network-wireless-signal-good','blueman-tray',
+           'audio-volume-high','dropboxstatus-idle','battery-full']
+    for i,name in enumerate(names[:count-last]):
+        path=Path('/usr/share/icons/Qogir/22/panel')/(name+'.svg')
+        if not path.exists():continue
+        view=Rsvg.Rectangle()
+        view.x=PAD+i*step+1;view.y=15;view.width=view.height=22
+        Rsvg.Handle.new_from_file(str(path)).render_document(c,view)
+    c.restore()
+def example(c):
+    from reliquary import geometry
+    for i,p in enumerate([0,.52,1]):
+        count=[3,5,10][i]
+        width=1920-geometry(count,24,234)[0]
+        c.save();c.rectangle(0,0,width,H);c.clip()
+        render(c,width,list(range(1,14)),3,{1,2,3,7,8},'Audio' if i==1 else 'sword',p,(37,68,92),i/2,1+i*.5,True,'21:48')
+        c.restore();sample_tray(c,count)
+        c.translate(0,62)
+surface(1920,176,'previews/observatory.png',example)
+def tray_sample(c):
+    c.translate(-1210,0);example(c)
+surface(710,176,'previews/tray.png',tray_sample)
+surface(720,420,'previews/grimoire.png',lambda c:book(c,1,sysio.directory(),2,''))
+surface(334,306,'previews/calendar.png',lambda c:calendar_page(c,2026,12))
+def lock(c):
+    border(c,1920,1080);c.translate(960,540)
+    light(c,0,0,500,D,.45)
+    for r in [102,116,208,220,268,278]:circle(c,r,r*.021,M if r==220 else G)
+    for i in range(24):
+        c.rotate(pi/12)
+        line(c,[(0,-208),(96,-27),(0,208)],D,.7)
+        c.save();c.translate(0,-244);c.scale(1.45,1.45);rune(c,i,M if i%3 else G);c.restore()
+        spark(c,0,-278,10 if i%3==0 else 4)
+    light(c,0,0,102);c.scale(3,3);crystal(c,0,True)
+surface(1920,1080,'assets/ward.png',lock)
+def svg(name,draw,w=120,h=64,x=40,y=32):
+    with cairo.SVGSurface(str(root/'assets'/(name+'.svg')),w,h) as s:
+        c=cairo.Context(s);c.translate(x,y);draw(c)
+for name,draw in [('scabbard',scabbard),('blade',blade)]:svg(name,draw,324,52,316,26)
+svg('hilt',hilt);svg('cover',cover)
+from pages import page
+svg('pages',lambda c:(page(c,-1,1),page(c,1,1)),720,420,0,0)
+svg('circle',lambda c:circle(c,24))
+svg('border',lambda c:border(c,960,52),960,52,0,0)
+for i in range(13):svg(f'rune-{i+1}',lambda c:rune(c,i),32,32,16,16)
+for i in range(6):svg(f'crystal-{i+1}',lambda c:crystal(c,i),56,56,28,28)

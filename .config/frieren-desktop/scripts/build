@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+tmp=$(mktemp app/tray.so.XXXXXX)
+trap 'rm -f "$tmp"' EXIT
+cc -O2 -Wall -fPIC -shared app/tray.c -o "$tmp" $(pkg-config --cflags --libs gtk+-3.0 x11 xext)
+chmod 755 "$tmp"
+mv -f "$tmp" app/tray.so
